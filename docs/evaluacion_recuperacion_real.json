@@ -1,0 +1,211 @@
+{
+  "modo": "real",
+  "k": 4,
+  "umbral": 0.7,
+  "preguntas_en_corpus": 17,
+  "preguntas_fuera_de_corpus": 3,
+  "precision": 0.76,
+  "exhaustividad": 1.0,
+  "rechazo_correcto_fuera_de_corpus": "3/3",
+  "detalle": [
+    {
+      "pregunta_len": 40,
+      "esperadas": [
+        "permiso_circulacion.md"
+      ],
+      "recuperadas": [
+        "permiso_circulacion.md",
+        "soap.md"
+      ],
+      "mejor_relevancia": 0.7772
+    },
+    {
+      "pregunta_len": 53,
+      "esperadas": [
+        "permiso_circulacion.md"
+      ],
+      "recuperadas": [
+        "permiso_circulacion.md",
+        "revision_tecnica.md"
+      ],
+      "mejor_relevancia": 0.7516
+    },
+    {
+      "pregunta_len": 49,
+      "esperadas": [
+        "permiso_circulacion.md"
+      ],
+      "recuperadas": [
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.7577
+    },
+    {
+      "pregunta_len": 33,
+      "esperadas": [
+        "soap.md"
+      ],
+      "recuperadas": [
+        "soap.md"
+      ],
+      "mejor_relevancia": 0.7279
+    },
+    {
+      "pregunta_len": 19,
+      "esperadas": [
+        "soap.md"
+      ],
+      "recuperadas": [
+        "soap.md"
+      ],
+      "mejor_relevancia": 0.8089
+    },
+    {
+      "pregunta_len": 30,
+      "esperadas": [
+        "soap.md"
+      ],
+      "recuperadas": [
+        "soap.md",
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.8209
+    },
+    {
+      "pregunta_len": 61,
+      "esperadas": [
+        "revision_tecnica.md"
+      ],
+      "recuperadas": [
+        "revision_tecnica.md",
+        "procedimiento_flota.md",
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.7943
+    },
+    {
+      "pregunta_len": 61,
+      "esperadas": [
+        "revision_tecnica.md"
+      ],
+      "recuperadas": [
+        "revision_tecnica.md"
+      ],
+      "mejor_relevancia": 0.7349
+    },
+    {
+      "pregunta_len": 17,
+      "esperadas": [
+        "padron.md"
+      ],
+      "recuperadas": [
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.8027
+    },
+    {
+      "pregunta_len": 26,
+      "esperadas": [
+        "padron.md"
+      ],
+      "recuperadas": [
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.7594
+    },
+    {
+      "pregunta_len": 35,
+      "esperadas": [
+        "padron.md"
+      ],
+      "recuperadas": [
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.7817
+    },
+    {
+      "pregunta_len": 42,
+      "esperadas": [
+        "patentes_formatos.md"
+      ],
+      "recuperadas": [
+        "patentes_formatos.md",
+        "revision_tecnica.md"
+      ],
+      "mejor_relevancia": 0.8059
+    },
+    {
+      "pregunta_len": 44,
+      "esperadas": [
+        "patentes_formatos.md"
+      ],
+      "recuperadas": [
+        "patentes_formatos.md"
+      ],
+      "mejor_relevancia": 0.7444
+    },
+    {
+      "pregunta_len": 36,
+      "esperadas": [
+        "alertas_estados.md"
+      ],
+      "recuperadas": [
+        "alertas_estados.md"
+      ],
+      "mejor_relevancia": 0.7164
+    },
+    {
+      "pregunta_len": 58,
+      "esperadas": [
+        "alertas_estados.md"
+      ],
+      "recuperadas": [
+        "alertas_estados.md",
+        "procedimiento_flota.md",
+        "revision_tecnica.md",
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.7539
+    },
+    {
+      "pregunta_len": 57,
+      "esperadas": [
+        "procedimiento_flota.md"
+      ],
+      "recuperadas": [
+        "procedimiento_flota.md"
+      ],
+      "mejor_relevancia": 0.7376
+    },
+    {
+      "pregunta_len": 57,
+      "esperadas": [
+        "procedimiento_flota.md"
+      ],
+      "recuperadas": [
+        "procedimiento_flota.md",
+        "permiso_circulacion.md",
+        "soap.md"
+      ],
+      "mejor_relevancia": 0.7881
+    },
+    {
+      "pregunta_len": 31,
+      "esperadas": [],
+      "recuperadas": [],
+      "mejor_relevancia": 0.4965
+    },
+    {
+      "pregunta_len": 34,
+      "esperadas": [],
+      "recuperadas": [],
+      "mejor_relevancia": 0.5475
+    },
+    {
+      "pregunta_len": 40,
+      "esperadas": [],
+      "recuperadas": [],
+      "mejor_relevancia": 0.5046
+    }
+  ]
+}

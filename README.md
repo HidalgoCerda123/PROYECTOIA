@@ -86,7 +86,7 @@ Por cada archivo verás una línea como:
 OK SOAP.pdf: TRGJ62 - SOAP - vence 2027-03-31
 ```
 
-Si subes otro documento del mismo tipo y patente, reemplaza al anterior.
+Si subes otro documento del mismo tipo y patente, reemplaza al anterior (si la fecha es distinta, antes te pide aprobar el cambio).
 
 ### Ver el resumen de vencimientos
 
@@ -115,6 +115,60 @@ Estados posibles:
 
 Los datos registrados se guardan en `data/flotapp.json` (se crea automáticamente la primera vez que subes un documento).
 
+## Servicio de consultas con RAG (Gate 2)
+
+Además de leer PDF, FLOTAPP incluye un servicio que responde preguntas sobre los documentos de un vehículo y sobre cómo los trata la app. Busca en los textos de `corpus/`, y cada respuesta cita el archivo que la respalda (por ejemplo `[soap.md]`).
+
+Con el entorno activo, desde la raíz del proyecto:
+
+```powershell
+python src/servicio_rag.py indexar                      # crea o actualiza el índice (solo reprocesa lo que cambió)
+python src/servicio_rag.py preguntar "¿Desde cuándo rige el SOAP anual?"
+python src/servicio_rag.py preguntar                    # pregunta de ejemplo
+python src/servicio_rag.py prompts                      # historial de versiones del prompt
+```
+
+Ejemplo de salida:
+
+```
+Respuesta:
+Los seguros anuales rigen desde el 1 de abril hasta el 31 de marzo del año siguiente [soap.md].
+Fuentes: ['soap.md']
+trace_id=... | recuperacion 1173 ms | generacion 1168 ms | total 2343 ms | costo US$ 0.000238
+```
+
+- **Agregar documentos:** copia archivos `.md` o `.txt` a `corpus/` y ejecuta `indexar`. El índice (carpeta `indice/`, no se sube a git) se crea la primera vez y después se reutiliza.
+- **Modo sin red:** `FLOTAPP_MODO=simulado` usa embeddings locales y un modelo simulado (sirve para probar sin llave; los costos que muestra son estimados). Sin definirlo, usa el modo real si hay `GEMINI_API_KEY`.
+- **Si no hay información suficiente** en el corpus, responde "No tengo información suficiente y verificada..." y no inventa fuentes.
+- **Logs:** una línea JSON por evento, con `trace_id`, en `logs/flotapp.jsonl`; el consumo por consulta queda en `logs/consumo.jsonl`. Nunca se registra la pregunta ni el texto de los documentos, solo largos y huellas.
+
+### Cambiar una fecha registrada (con aprobación humana)
+
+```powershell
+python src/supervision.py TRGJ62 SOAP 2027-03-31
+```
+
+Muestra la fecha actual y la nueva, y pide `¿Aprobar? [s/N]`. Solo si respondes `s` se escribe en `data/flotapp.json`.
+
+La pausa se guarda en disco (`data/supervision.sqlite`), así que puedes dejarla pendiente y decidir después, incluso tras cerrar el programa:
+
+```powershell
+python src/supervision.py TRGJ62 SOAP 2027-03-31 --diferir     # imprime un THREAD_ID; no se modifica nada
+python src/supervision.py reanudar THREAD_ID aprobar           # o: rechazar
+```
+
+El comando `subir` también pasa por esta aprobación: si el PDF trae una fecha distinta de la ya registrada para esa patente y tipo, te muestra el cambio y lo aplica solo si respondes `s`. El primer registro de un documento no pide aprobación.
+
+### Verificar el entorno y correr las pruebas
+
+```powershell
+python verificar_entorno.py          # versiones, llave definida (sin mostrarla) e índice con datos
+python -m pytest tests -v            # incluye tests/test_gate2.py (los 4 criterios no compensables)
+python src/evaluar_recuperacion.py real   # precisión y exhaustividad sobre el corpus
+```
+
+La documentación del Gate 2 está en `docs/`: `gate2-evaluacion.md` (calidad, costo y latencia), `gate2-personalizacion.md` (RAG vs fine-tuning vs PEFT), `gate2-riesgos-gobernanza.md` (matriz de riesgos, prompts y supervisión) y `gate2-autoevaluacion.md`.
+
 ## Scripts adicionales
 
 - **Probar la conexión con Gemini** (útil para verificar que la llave funciona):
@@ -142,9 +196,16 @@ Los datos registrados se guardan en `data/flotapp.json` (se crea automáticament
 - `src/miniapp.py` : aplicación principal (comandos `subir` y `resumen`).
 - `src/consumir_gemini.py` : cliente de la API de Gemini (peticiones, reintentos, manejo de errores).
 - `src/comparar_modelos.py` : script de comparación de modelos de IA.
+- `src/servicio_rag.py` : servicio RAG (indexación incremental, recuperación, filtro de inyección, generación con cita, logs y consumo).
+- `src/prompts.py` : registro versionado de prompts.
+- `src/supervision.py` : grafo LangGraph con pausa humana (`interrupt()`) para cambiar fechas registradas.
+- `src/evaluar_recuperacion.py` : mide precisión y exhaustividad de la recuperación.
+- `corpus/` : textos que consulta el servicio RAG.
+- `indice/`, `logs/` : índice persistido y logs; se generan al usar el servicio y no se suben a git.
+- `verificar_entorno.py` : comprueba dependencias, llave e índice.
 - `data/` : documentos registrados (`flotapp.json`); se genera al usar la app y no se sube al repositorio.
 - `docs/` : decisión de arquitectura (`desicion-arquitectura.md`), diagramas y resultados de la comparación de modelos.
-- `tests/` : pruebas (por ahora vacío).
+- `tests/` : pruebas (`test_miniapp.py`, `test_rag.py` y `test_gate2.py`).
 - `requirements.txt` : dependencias de Python con versiones fijas.
 - `.env.example` : plantilla de variables de entorno, sin valores reales.
 

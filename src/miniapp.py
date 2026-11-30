@@ -1,7 +1,9 @@
 import argparse
 import base64
+import hashlib
 import json
 import os
+import re
 from datetime import date
 
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
@@ -15,6 +17,8 @@ DIAS_ALERTA = 30
 TIMEOUT_PDF = 120  # leer un PDF tarda mas que una pregunta de texto
 TIPOS_DOCUMENTO = ["Permiso de circulacion", "Padron", "Revision tecnica", "SOAP"]
 INTENTOS = 3
+# formatos chilenos: AAAA11 (actual), AA1111 (antiguo), AAA11 (motos)
+PATRON_PATENTE = re.compile(r"^([A-Z]{4}\d{2}|[A-Z]{2}\d{4}|[A-Z]{3}\d{2})$")
 
 # el formato lo garantiza la API: el tipo solo puede ser uno de TIPOS_DOCUMENTO
 ESQUEMA_RESPUESTA = {
@@ -49,7 +53,7 @@ def leer_pdf(ruta):
 def armar_peticion_pdf(pdf_base64, nombre_modelo=MODELO_PDF):
     if not API_KEY:
         raise ValueError("Falta GEMINI_API_KEY en el archivo .env")
-    url = f"{URL_BASE}{nombre_modelo}:generateContent?key={API_KEY}"
+    url = f"{URL_BASE}{nombre_modelo}:generateContent"  # la llave la agrega enviar_peticion como header
     body = {
         "contents": [
             {
@@ -115,24 +119,69 @@ def cargar_datos():
 
 def guardar_datos(datos):
     os.makedirs(os.path.dirname(RUTA_DATOS), exist_ok=True)
-    with open(RUTA_DATOS, "w", encoding="utf-8") as archivo:
+    # se escribe a un temporal y se reemplaza: un corte a medio camino no corrompe el JSON
+    ruta_tmp = RUTA_DATOS + ".tmp"
+    with open(ruta_tmp, "w", encoding="utf-8") as archivo:
         json.dump(datos, archivo, ensure_ascii=False, indent=2)
+    os.replace(ruta_tmp, RUTA_DATOS)
 
 
-def registrar_documento(ruta_pdf):
+def calcular_hash(ruta):
+    with open(ruta, "rb") as archivo:
+        return hashlib.sha256(archivo.read()).hexdigest()
+
+
+def buscar_por_hash(datos, hash_pdf):
+    for patente, documentos in datos.items():
+        for tipo, info in documentos.items():
+            if info.get("sha256") == hash_pdf:
+                return patente, tipo, info["vencimiento"]
+    return None
+
+
+def patente_valida(patente):
+    return bool(PATRON_PATENTE.match(patente))
+
+
+def aprobar_por_consola(cambio):
+    """Pausa humana (grafo con interrupt) antes de modificar una fecha ya registrada."""
+    from supervision import decidir_por_consola, pedir_aprobacion
+
+    return pedir_aprobacion(cambio, decidir_por_consola)
+
+
+def registrar_documento(ruta_pdf, aprobar=None):
+    """Devuelve (patente, tipo, vencimiento, desde_cache).
+    Si ya hay una fecha distinta registrada para esa patente y tipo, solo la reemplaza si aprobar(cambio)
+    devuelve True; sin aprobar, el reemplazo se rechaza (una fecha mal leida puede ocultar un vencimiento)."""
     pdf_base64 = leer_pdf(ruta_pdf)
+    hash_pdf = calcular_hash(ruta_pdf)
+    datos = cargar_datos()
+
+    # el mismo PDF ya registrado no vuelve a pagar una llamada a la API
+    existente = buscar_por_hash(datos, hash_pdf)
+    if existente:
+        return (*existente, True)
+
     url, body = armar_peticion_pdf(pdf_base64)
     texto = consultar_gemini(url, body)
     patente, tipo, vencimiento = interpretar_documento(texto)
 
-    datos = cargar_datos()
+    previo = datos.get(patente, {}).get(tipo)
+    if previo and previo["vencimiento"] != vencimiento:
+        cambio = {"patente": patente, "tipo": tipo, "vencimiento_actual": previo["vencimiento"],
+                  "vencimiento_nuevo": vencimiento, "origen": f"lectura del PDF {os.path.basename(ruta_pdf)}"}
+        if aprobar is None or not aprobar(cambio):
+            raise RuntimeError(f"Cambio de fecha no aprobado para {patente} {tipo}: se mantiene {previo['vencimiento']}.")
+
     # un documento nuevo del mismo tipo y patente reemplaza al anterior
     datos.setdefault(patente, {})[tipo] = {
         "vencimiento": vencimiento,
         "archivo": os.path.basename(ruta_pdf),
+        "sha256": hash_pdf,
     }
     guardar_datos(datos)
-    return patente, tipo, vencimiento
+    return patente, tipo, vencimiento, False
 
 
 # Requisito 3: resumen de vencimientos por patente
@@ -186,8 +235,11 @@ def main():
     if args.comando == "subir":
         for ruta in args.pdfs:
             try:
-                patente, tipo, vencimiento = registrar_documento(ruta)
-                print(f"OK {ruta}: {patente} - {tipo} - vence {vencimiento or 'sin vencimiento'}")
+                patente, tipo, vencimiento, desde_cache = registrar_documento(ruta, aprobar_por_consola)
+                nota = " (ya registrado, sin consultar a Gemini)" if desde_cache else ""
+                print(f"OK {ruta}: {patente} - {tipo} - vence {vencimiento or 'sin vencimiento'}{nota}")
+                if not patente_valida(patente):
+                    print(f"  Aviso: la patente {patente} no tiene formato chileno conocido; revisala.")
             except (ValueError, RuntimeError) as error:
                 print(f"No se pudo procesar {ruta}: {error}")
     else:

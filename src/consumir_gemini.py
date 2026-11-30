@@ -15,7 +15,7 @@ API_KEY = os.getenv("GEMINI_API_KEY")
 def armar_peticion(pregunta, nombre_modelo=MODELO): #pregunta= "Confirma la conexion"
     if not pregunta:
         raise ValueError("La pregunta no puede estar vacía.")
-    url = f"{URL_BASE}{nombre_modelo}:generateContent?key={API_KEY}"
+    url = f"{URL_BASE}{nombre_modelo}:generateContent"  # la llave va en un header, no en la URL
     body = {
     "contents": [
         {
@@ -35,9 +35,12 @@ class ErrorTransitorio(RuntimeError):
 CODIGOS_TRANSITORIOS = (429, 500, 503, 504)
 
 #funcion envia la peticion 
-def enviar_peticion(url, body, timeout=30):
+def enviar_peticion(url, body, timeout=30, headers=None):
+    # headers permite enviar la llave en x-goog-api-key y no en la URL (las URL terminan en logs)
+    if headers is None and API_KEY:
+        headers = {"x-goog-api-key": API_KEY}
     try:
-        respuesta= requests.post(url, json=body, timeout=timeout)
+        respuesta= requests.post(url, json=body, timeout=timeout, headers=headers)
     except requests.exceptions.ConnectionError:
         raise ErrorTransitorio("No se pudo conectar con el servicio. Intenta de nuevo en unos momentos.")
     except requests.exceptions.Timeout:

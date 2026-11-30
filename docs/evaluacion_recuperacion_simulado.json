@@ -1,0 +1,225 @@
+{
+  "modo": "simulado",
+  "k": 4,
+  "umbral": 0.2,
+  "preguntas_en_corpus": 17,
+  "preguntas_fuera_de_corpus": 3,
+  "precision": 0.539,
+  "exhaustividad": 1.0,
+  "rechazo_correcto_fuera_de_corpus": "3/3",
+  "detalle": [
+    {
+      "pregunta_len": 40,
+      "esperadas": [
+        "permiso_circulacion.md"
+      ],
+      "recuperadas": [
+        "revision_tecnica.md",
+        "permiso_circulacion.md",
+        "soap.md",
+        "procedimiento_flota.md"
+      ],
+      "mejor_relevancia": 0.6211
+    },
+    {
+      "pregunta_len": 53,
+      "esperadas": [
+        "permiso_circulacion.md"
+      ],
+      "recuperadas": [
+        "revision_tecnica.md",
+        "soap.md",
+        "permiso_circulacion.md",
+        "procedimiento_flota.md"
+      ],
+      "mejor_relevancia": 0.4624
+    },
+    {
+      "pregunta_len": 49,
+      "esperadas": [
+        "permiso_circulacion.md"
+      ],
+      "recuperadas": [
+        "soap.md",
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.4469
+    },
+    {
+      "pregunta_len": 33,
+      "esperadas": [
+        "soap.md"
+      ],
+      "recuperadas": [
+        "soap.md"
+      ],
+      "mejor_relevancia": 0.3222
+    },
+    {
+      "pregunta_len": 19,
+      "esperadas": [
+        "soap.md"
+      ],
+      "recuperadas": [
+        "soap.md"
+      ],
+      "mejor_relevancia": 0.2982
+    },
+    {
+      "pregunta_len": 30,
+      "esperadas": [
+        "soap.md"
+      ],
+      "recuperadas": [
+        "soap.md",
+        "alertas_estados.md",
+        "procedimiento_flota.md"
+      ],
+      "mejor_relevancia": 0.5634
+    },
+    {
+      "pregunta_len": 61,
+      "esperadas": [
+        "revision_tecnica.md"
+      ],
+      "recuperadas": [
+        "revision_tecnica.md",
+        "procedimiento_flota.md",
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.3557
+    },
+    {
+      "pregunta_len": 61,
+      "esperadas": [
+        "revision_tecnica.md"
+      ],
+      "recuperadas": [
+        "revision_tecnica.md",
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.4136
+    },
+    {
+      "pregunta_len": 17,
+      "esperadas": [
+        "padron.md"
+      ],
+      "recuperadas": [
+        "alertas_estados.md",
+        "padron.md",
+        "revision_tecnica.md",
+        "permiso_circulacion.md"
+      ],
+      "mejor_relevancia": 0.4337
+    },
+    {
+      "pregunta_len": 26,
+      "esperadas": [
+        "padron.md"
+      ],
+      "recuperadas": [
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.2343
+    },
+    {
+      "pregunta_len": 35,
+      "esperadas": [
+        "padron.md"
+      ],
+      "recuperadas": [
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.3274
+    },
+    {
+      "pregunta_len": 42,
+      "esperadas": [
+        "patentes_formatos.md"
+      ],
+      "recuperadas": [
+        "patentes_formatos.md",
+        "soap.md",
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.4741
+    },
+    {
+      "pregunta_len": 44,
+      "esperadas": [
+        "patentes_formatos.md"
+      ],
+      "recuperadas": [
+        "patentes_formatos.md"
+      ],
+      "mejor_relevancia": 0.5498
+    },
+    {
+      "pregunta_len": 36,
+      "esperadas": [
+        "alertas_estados.md"
+      ],
+      "recuperadas": [
+        "alertas_estados.md",
+        "revision_tecnica.md"
+      ],
+      "mejor_relevancia": 0.6197
+    },
+    {
+      "pregunta_len": 58,
+      "esperadas": [
+        "alertas_estados.md"
+      ],
+      "recuperadas": [
+        "procedimiento_flota.md",
+        "padron.md",
+        "alertas_estados.md"
+      ],
+      "mejor_relevancia": 0.4224
+    },
+    {
+      "pregunta_len": 57,
+      "esperadas": [
+        "procedimiento_flota.md"
+      ],
+      "recuperadas": [
+        "procedimiento_flota.md",
+        "padron.md",
+        "permiso_circulacion.md",
+        "alertas_estados.md"
+      ],
+      "mejor_relevancia": 0.5903
+    },
+    {
+      "pregunta_len": 57,
+      "esperadas": [
+        "procedimiento_flota.md"
+      ],
+      "recuperadas": [
+        "procedimiento_flota.md",
+        "alertas_estados.md",
+        "padron.md"
+      ],
+      "mejor_relevancia": 0.3831
+    },
+    {
+      "pregunta_len": 31,
+      "esperadas": [],
+      "recuperadas": [],
+      "mejor_relevancia": 0.195
+    },
+    {
+      "pregunta_len": 34,
+      "esperadas": [],
+      "recuperadas": [],
+      "mejor_relevancia": 0.0955
+    },
+    {
+      "pregunta_len": 40,
+      "esperadas": [],
+      "recuperadas": [],
+      "mejor_relevancia": 0.1343
+    }
+  ]
+}

@@ -20,7 +20,7 @@
 
 ## Diagrama de arquitectura
  
- [Diagrama de Arquitectura de FLOTAPP](diagrama_arquitectura_miniapp.png) · [versión editable (SVG)](diagrama_arquitectura_miniapp.svg)
+ [Diagrama de Arquitectura de FLOTAPP](diagrama_arquitectura_miniapp.png) 
 
  El diagrama de la prueba de conexión inicial sigue disponible en [diagrama_arquitectura.png](diagrama_arquitectura.png).
 
