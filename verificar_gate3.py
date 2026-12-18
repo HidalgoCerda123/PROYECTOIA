@@ -143,10 +143,9 @@ def puntuar(c, pt):
     return filas, round(total, 1), nc
 
 
-def escribir(c, filas, total, nc, con_docker):
+def escribir(c, filas, total, nc, con_docker, sucio):
     marca = {True: "cumple", False: "**NO cumple**", None: "no ejecutada"}
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=RAIZ, capture_output=True, text=True).stdout.strip()
-    sucio = subprocess.run(["git", "status", "--porcelain"], cwd=RAIZ, capture_output=True, text=True).stdout.strip()
     aprueba = total >= UMBRAL and all(e is True for _, _, e in nc)
     lineas = [
         "# Gate 3 — autoevaluación con evidencia", "",
@@ -185,9 +184,11 @@ def main(argv=None):
     parser.add_argument("--con-docker", action="store_true")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
+    # el estado del repositorio se mira ANTES de correr: las comprobaciones reescriben docs generados
+    sucio = subprocess.run(["git", "status", "--porcelain"], cwd=RAIZ, capture_output=True, text=True).stdout.strip()
     c, pt = construir(args.con_docker)
     filas, total, nc = puntuar(c, pt)
-    aprueba = escribir(c, filas, total, nc, args.con_docker)
+    aprueba = escribir(c, filas, total, nc, args.con_docker, sucio)
     print()
     for n, (ok, detalle) in sorted(c.items()):
         print(f"{'OK   ' if ok else ('---  ' if ok is None else 'FALLA')} {n}: {detalle}")
