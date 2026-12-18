@@ -2,7 +2,7 @@
 
 Generado por `python verificar_riesgos.py` desde `riesgos.py`. Ordenado por riesgo **residual** (el que queda con la mitigación funcionando). Cada mitigación tiene evidencia ejecutable (ids de pytest); las pruebas `test_limite_*` fijan una limitación declarada en [limitaciones.md](limitaciones.md).
 
-Evidencia ejecutada: `104 passed in 17.16s`
+Evidencia ejecutada: `104 passed in 17.27s`
 
 | Id | Riesgo | Prob. | Impacto | Inicial | Mitigación | Estado | Residual | Por qué queda ese residual |
 |---|---|---|---|---|---|---|---|---|
