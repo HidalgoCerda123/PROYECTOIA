@@ -10,6 +10,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import ejecutar_matriz as em  # noqa: E402
 from matriz_pruebas import MATRIZ  # noqa: E402
 
+SES = {"dueno": {}, "encargado": {}, None: {}}
+
 
 class Respuesta:
     def __init__(self, estado, cuerpo):
@@ -34,20 +36,20 @@ def test_la_matriz_actual_cumple_sus_reglas():
 
 def test_detecta_un_estado_distinto_al_esperado():
     escenario = {"peticion": {"metodo": "GET", "ruta": "/x"}, "esperado": {"estado": 200, "contiene": "ok"}}
-    ok, estado, _ = em.ejecutar(ClienteFalso(500, {"codigo": "error_interno"}), escenario)
+    ok, estado, _ = em.ejecutar(ClienteFalso(500, {"codigo": "error_interno"}), escenario, SES)
     assert (ok, estado) == (False, 500)
 
 
 def test_detecta_texto_faltante_aunque_el_estado_coincida():
     escenario = {"peticion": {"metodo": "GET", "ruta": "/x"}, "esperado": {"estado": 200, "contiene": "VENCIDO"}}
-    assert em.ejecutar(ClienteFalso(200, {"estado": "VIGENTE"}), escenario)[0] is False
+    assert em.ejecutar(ClienteFalso(200, {"estado": "VIGENTE"}), escenario, SES)[0] is False
 
 
 def test_ejecuta_las_peticiones_previas_antes_del_escenario():
     escenario = {"antes": [{"metodo": "POST", "ruta": "/previa"}], "peticion": {"metodo": "GET", "ruta": "/x"},
                  "esperado": {"estado": 200, "contiene": "ok"}}
     cliente = ClienteFalso(200, {"ok": 1})
-    em.ejecutar(cliente, escenario)
+    em.ejecutar(cliente, escenario, SES)
     assert cliente.peticiones == [("POST", "/previa"), ("GET", "/x")]
 
 

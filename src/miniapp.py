@@ -15,7 +15,11 @@ MODELO_PDF = "gemini-3.5-flash-lite"
 RUTA_DATOS = os.path.join(os.path.dirname(__file__), "..", "data", "flotapp.json")
 DIAS_ALERTA = 30
 TIMEOUT_PDF = 120  # leer un PDF tarda mas que una pregunta de texto
-TIPOS_DOCUMENTO = ["Permiso de circulacion", "Padron", "Revision tecnica", "SOAP"]
+TIPOS_VEHICULO = ["Permiso de circulacion", "Padron", "Revision tecnica", "SOAP", "Certificado de gases",
+                  "Seguro automotriz"]
+TIPO_LICENCIA = "Licencia de conducir"  # es de una persona, no de un vehiculo: lleva titular en vez de patente
+TIPOS_DOCUMENTO = TIPOS_VEHICULO + [TIPO_LICENCIA]
+MIME_ACEPTADOS = {"application/pdf", "image/jpeg", "image/png"}
 INTENTOS = 3
 # formatos chilenos: AAAA11 (actual), AA1111 (antiguo), AAA11 (motos)
 PATRON_PATENTE = re.compile(r"^([A-Z]{4}\d{2}|[A-Z]{2}\d{4}|[A-Z]{3}\d{2})$")
@@ -27,6 +31,7 @@ ESQUEMA_RESPUESTA = {
         "patente": {"type": "STRING"},
         "tipo_documento": {"type": "STRING", "enum": TIPOS_DOCUMENTO},
         "fecha_vencimiento": {"type": "STRING", "nullable": True},
+        "titular": {"type": "STRING", "nullable": True},
     },
     "required": ["patente", "tipo_documento", "fecha_vencimiento"],
 }
@@ -36,7 +41,10 @@ PROMPT = (
     "La patente va sin puntos ni guiones y SIN el digito verificador que va despues del guion "
     '(ej: "TRGJ.62-6" -> "TRGJ62"). '
     "La fecha de vencimiento va en formato YYYY-MM-DD. "
-    "El Padron no suele vencer: si no hay fecha de vencimiento, usa null."
+    "El Padron no suele vencer: si no hay fecha de vencimiento, usa null. "
+    "Si es una Licencia de conducir, deja patente vacia y pon en titular solo el nombre completo de la persona "
+    "(nunca el RUT); en los demas documentos titular es null. "
+    "Si el documento no corresponde a ninguno de esos tipos o no se puede leer, deja patente vacia."
 )
 
 
@@ -50,7 +58,8 @@ def leer_pdf(ruta):
         return base64.b64encode(archivo.read()).decode("ascii")
 
 
-def armar_peticion_pdf(pdf_base64, nombre_modelo=MODELO_PDF):
+def armar_peticion_pdf(pdf_base64, nombre_modelo=MODELO_PDF, mime_type="application/pdf"):
+    """Sirve para PDF y para fotos (image/jpeg, image/png): Gemini lee ambos con el mismo prompt."""
     if not API_KEY:
         raise ValueError("Falta GEMINI_API_KEY en el archivo .env")
     url = f"{URL_BASE}{nombre_modelo}:generateContent"  # la llave la agrega enviar_peticion como header
@@ -58,7 +67,7 @@ def armar_peticion_pdf(pdf_base64, nombre_modelo=MODELO_PDF):
         "contents": [
             {
                 "parts": [
-                    {"inline_data": {"mime_type": "application/pdf", "data": pdf_base64}},
+                    {"inline_data": {"mime_type": mime_type, "data": pdf_base64}},
                     {"text": PROMPT},
                 ]
             }
@@ -82,20 +91,18 @@ def consultar_gemini(url, body):
     return extraer_texto(enviar_peticion(url, body, timeout=TIMEOUT_PDF))
 
 
-def interpretar_documento(texto):
+def interpretar_lectura(texto):
+    """Valida la respuesta del modelo. Devuelve {patente, tipo, vencimiento, titular}.
+    Documentos de vehiculo: patente obligatoria, titular None. Licencia: titular obligatorio, patente None."""
     try:
         datos = json.loads(texto)
-        patente = datos["patente"].upper().replace("-", "").replace(" ", "").replace(".", "")
+        patente = (datos.get("patente") or "").upper().replace("-", "").replace(" ", "").replace(".", "")
         tipo = datos["tipo_documento"]
         vencimiento = datos["fecha_vencimiento"]
+        titular = " ".join((datos.get("titular") or "").split())
     except (json.JSONDecodeError, KeyError, AttributeError, TypeError):
         raise RuntimeError("No se pudo interpretar el documento: respuesta con formato inesperado.")
 
-    if len(patente) == 7:
-        # el digito verificador (ej: TRGJ.62-6) no es parte de la patente
-        patente = patente[:6]
-    if not patente:
-        raise RuntimeError("No se encontro la patente en el documento.")
     if tipo not in TIPOS_DOCUMENTO:
         raise RuntimeError(f"Tipo de documento no reconocido: {tipo}")
     if vencimiento is not None:
@@ -103,7 +110,24 @@ def interpretar_documento(texto):
             date.fromisoformat(vencimiento)
         except (ValueError, TypeError):
             raise RuntimeError(f"Fecha de vencimiento invalida: {vencimiento}")
-    return patente, tipo, vencimiento
+    if tipo == TIPO_LICENCIA:
+        if not titular:
+            raise RuntimeError("No se encontro el titular de la licencia.")
+        return {"patente": None, "tipo": tipo, "vencimiento": vencimiento, "titular": titular[:80]}
+    if len(patente) == 7:
+        # el digito verificador (ej: TRGJ.62-6) no es parte de la patente
+        patente = patente[:6]
+    if not patente:
+        raise RuntimeError("No se encontro la patente en el documento.")
+    return {"patente": patente, "tipo": tipo, "vencimiento": vencimiento, "titular": None}
+
+
+def interpretar_documento(texto):
+    """Version de la linea de comandos: solo documentos de vehiculo. Devuelve (patente, tipo, vencimiento)."""
+    lectura = interpretar_lectura(texto)
+    if lectura["tipo"] == TIPO_LICENCIA:
+        raise RuntimeError("Las licencias de conducir se registran desde la API o la interfaz web.")
+    return lectura["patente"], lectura["tipo"], lectura["vencimiento"]
 
 
 # Requisito 2: recordar documentos y fechas por patente
@@ -198,7 +222,7 @@ def construir_resumen(datos, hoy=None):
     filas = []
     for patente, documentos in datos.items():
         for tipo, info in documentos.items():
-            if info["vencimiento"] is None:
+            if info.get("vencimiento") is None:
                 filas.append((patente, tipo, None, None, "SIN VENCIMIENTO"))
                 continue
             vencimiento = date.fromisoformat(info["vencimiento"])

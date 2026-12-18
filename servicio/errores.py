@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import servicio_rag
-from servicio.logica import ErrorServicio
+from servicio.fallas import ErrorServicio
 
 CODIGOS_HTTP = {400: "solicitud_invalida", 404: "no_encontrado", 405: "metodo_no_permitido"}
 MENSAJES_HTTP = {400: "El cuerpo de la solicitud no se pudo leer.", 404: "El recurso pedido no existe.",

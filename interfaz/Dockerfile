@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     API_URL=http://api:8000
 
 WORKDIR /app
-COPY servidor.py index.html ./
+COPY servidor.py index.html manifest.webmanifest icono.svg sw.js ./
 
 RUN useradd --create-home --uid 10001 app
 USER app

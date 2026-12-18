@@ -392,13 +392,15 @@ class ServicioRAG:
         return [(d, round(1.0 - dist, 4)) for d, dist in pares]
 
     # -- consulta completa
-    def consultar(self, pregunta, trace_id=None):
+    def consultar(self, pregunta, trace_id=None, extra=None, extra_primero=False):
+        """extra: fragmentos (Document) que van siempre al contexto, sin pasar por el umbral de relevancia
+        (p. ej. los datos de la flota del usuario). Pasan igual por el filtro de inyeccion."""
         trace = trace_id or uuid.uuid4().hex[:12]
         token = TRACE_ID.set(trace)
         t0 = time.perf_counter()
         metricas = {"modo": self.modo, "simulado": self.simulado}
         try:
-            return self._consultar(pregunta, trace, t0, metricas)
+            return self._consultar(pregunta, trace, t0, metricas, extra or [], extra_primero)
         except Exception as error:  # el servicio nunca deja escapar una excepcion al usuario
             evento("consulta_error", logging.ERROR, tipo=type(error).__name__)
             metricas["ms_total"] = round((time.perf_counter() - t0) * 1000)
@@ -408,7 +410,7 @@ class ServicioRAG:
         finally:
             TRACE_ID.reset(token)
 
-    def _consultar(self, pregunta, trace, t0, metricas):
+    def _consultar(self, pregunta, trace, t0, metricas, extra=(), extra_primero=False):
         prompt, version, huella = obtener_prompt("rag-respuesta")
         evento("consulta_recibida", pregunta_len=len(pregunta), pregunta_sha=_huella(pregunta),
                modo=self.modo, prompt_version=version, prompt_sha=huella)
@@ -432,10 +434,12 @@ class ServicioRAG:
                relevancias=[r for _, r in candidatos])
 
         puntajes = {id(d): r for d, r in candidatos}
-        seguros, descartados = filtrar_inyeccion([d for d, _ in candidatos])
+        seguros, descartados = filtrar_inyeccion([d for d, _ in candidatos] + list(extra))
         evento("filtro_inyeccion", nivel=logging.WARNING if descartados else logging.INFO,
                descartados=len(descartados), fuentes_descartadas=[d.metadata["fuente"] for d in descartados])
-        confiables = [d for d in seguros if puntajes[id(d)] >= self.umbral]
+        corpus = [d for d in seguros if id(d) in puntajes and puntajes[id(d)] >= self.umbral]
+        propios = [d for d in seguros if id(d) not in puntajes]
+        confiables = propios + corpus if extra_primero else corpus + propios
 
         embedding_tokens = _estimar_tokens(limpia) if not self.simulado else 0
         if not confiables:

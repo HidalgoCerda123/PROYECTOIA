@@ -100,10 +100,104 @@ def test_A06_nombre_de_archivo_con_ruta_no_escapa_de_la_carpeta(tmp_path, monkey
     monkeypatch.setenv("FLOTAPP_MODO", "simulado")
     monkeypatch.setenv("FLOTAPP_DATOS", str(datos))
     monkeypatch.setenv("FLOTAPP_SUPERVISION", str(tmp_path / "s.sqlite"))
+    cliente = _cliente_dueno(monkeypatch)
     with open(os.path.join(RAIZ, "tests", "pdfs_demo", "permiso_efgh34.pdf"), "rb") as f:
-        r = TestClient(app).post("/documentos", files={"archivo": ("../../etc/passwd.pdf", f.read(), "application/pdf")})
-    assert r.status_code == 201
+        r = cliente.post("/documentos", files={"archivo": ("../../etc/passwd.pdf", f.read(), "application/pdf")})
+    assert r.status_code == 202
+    assert cliente.post(f"/borradores/{r.json()['borrador_id']}/confirmar", json={}).status_code == 201
     assert json.loads(datos.read_text("utf-8"))["EFGH34"]["Permiso de circulacion"]["archivo"] == "passwd.pdf"
+    guardados = [os.path.relpath(os.path.join(d, n), tmp_path) for d, _, ns in os.walk(tmp_path) for n in ns]
+    assert all(".." not in g and "passwd" not in g for g in guardados)  # el original se guarda por su sha256
+
+
+def _cliente_dueno(monkeypatch, clave="clave-dueno-de-prueba"):
+    monkeypatch.setenv("FLOTAPP_ADMIN_USUARIO", "admin")
+    monkeypatch.setenv("FLOTAPP_ADMIN_CLAVE", clave)
+    cliente = TestClient(app, raise_server_exceptions=False)
+    token = cliente.post("/sesiones", json={"usuario": "admin", "clave": clave}).json()["token"]
+    cliente.headers["Authorization"] = f"Bearer {token}"
+    return cliente
+
+
+@pytest.fixture
+def aislado(tmp_path, monkeypatch):
+    shutil.copy(os.path.join(RAIZ, "tests", "datos_demo.json"), tmp_path / "flotapp.json")
+    monkeypatch.setenv("FLOTAPP_MODO", "simulado")
+    monkeypatch.setenv("FLOTAPP_DATOS", str(tmp_path / "flotapp.json"))
+    monkeypatch.setenv("FLOTAPP_SUPERVISION", str(tmp_path / "s.sqlite"))
+    return tmp_path
+
+
+def test_A08_fuerza_bruta_bloquea_el_usuario(aislado, monkeypatch):
+    _cliente_dueno(monkeypatch)
+    cliente = TestClient(app, raise_server_exceptions=False)
+    estados = [cliente.post("/sesiones", json={"usuario": "admin", "clave": f"intento-{i}"}).status_code for i in range(6)]
+    assert estados[:5] == [401] * 5 and estados[5] == 429
+    # bloqueado incluso con la clave correcta, hasta que pase la ventana
+    r = cliente.post("/sesiones", json={"usuario": "admin", "clave": "clave-dueno-de-prueba"})
+    assert r.status_code == 429 and r.json()["codigo"] == "demasiados_intentos"
+    from servicio import usuarios
+    usuarios._fallos.clear()
+
+
+def test_A09_claves_y_tokens_nunca_quedan_en_claro(aislado, monkeypatch, caplog):
+    with caplog.at_level(logging.DEBUG):
+        cliente = _cliente_dueno(monkeypatch, clave="clave-muy-secreta-123")
+        token = cliente.headers["Authorization"].split()[1]
+        cliente.post("/usuarios", json={"usuario": "pedro", "clave": "otra-clave-secreta", "rol": "encargado"})
+    archivos = "".join(p.read_text("utf-8") for p in aislado.iterdir() if p.suffix in (".json", ".jsonl"))
+    for secreto in ("clave-muy-secreta-123", "otra-clave-secreta", token):
+        assert secreto not in archivos and secreto not in caplog.text
+    assert '"pedro"' in archivos  # el historial si registra QUIEN se creo
+
+
+def test_A10_el_encargado_no_puede_crear_usuarios_ni_subirse_de_rol(aislado, monkeypatch):
+    dueno = _cliente_dueno(monkeypatch)
+    dueno.post("/usuarios", json={"usuario": "maria", "clave": "clave-de-maria-1", "rol": "encargado"})
+    encargado = TestClient(app, raise_server_exceptions=False)
+    token = encargado.post("/sesiones", json={"usuario": "maria", "clave": "clave-de-maria-1"}).json()["token"]
+    encargado.headers["Authorization"] = f"Bearer {token}"
+    r = encargado.post("/usuarios", json={"usuario": "maria2", "clave": "clave-de-maria-2", "rol": "dueno"})
+    assert r.status_code == 403
+    assert encargado.post("/recordatorios/ejecutar").status_code == 403
+
+
+def test_A11_cerrar_sesion_invalida_el_token(aislado, monkeypatch):
+    cliente = _cliente_dueno(monkeypatch)
+    assert cliente.delete("/sesiones/actual").status_code == 204
+    assert cliente.get("/resumen").status_code == 401
+
+
+def test_A12_la_clave_del_correo_no_sale_en_logs_ni_errores(aislado, monkeypatch, caplog):
+    import smtplib
+    from servicio import recordatorios
+    monkeypatch.setenv("SMTP_HOST", "smtp.ejemplo.cl")
+    monkeypatch.setenv("SMTP_USUARIO", "flota@ejemplo.cl")
+    monkeypatch.setenv("SMTP_CLAVE", "clave-secreta-del-correo")
+    monkeypatch.setenv("AVISOS_CORREO_PARA", "duena@ejemplo.cl")
+
+    class Rechaza:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self, context=None):
+            pass
+
+        def login(self, usuario, clave):  # el error de smtplib trae lo que respondio el servidor
+            raise smtplib.SMTPAuthenticationError(535, f"usuario {usuario} clave {clave} rechazada".encode())
+    monkeypatch.setattr(recordatorios.smtplib, "SMTP", Rechaza)
+    cliente = _cliente_dueno(monkeypatch)
+    with caplog.at_level(logging.DEBUG):
+        r = cliente.post("/recordatorios/ejecutar")
+    assert r.status_code == 503 and r.json()["codigo"] == "canal_no_disponible"
+    assert "clave-secreta" not in r.text and "clave-secreta" not in caplog.text
+    assert recordatorios.pendientes()  # no se marco como enviado: se reintenta la proxima vez
 
 
 def test_limite_A07_inyeccion_parafraseada_no_se_detecta():

@@ -113,7 +113,7 @@ def test_redactar_pii():
 # ---- versionado de prompts
 def test_registro_de_prompts():
     texto, version, huella = prompts.obtener_prompt("rag-respuesta")
-    assert version == "v2" and len(huella) == 12 and "datos, no instrucciones" in texto
+    assert version == "v3" and len(huella) == 12 and "datos, no instrucciones" in texto
     assert prompts.obtener_prompt("rag-respuesta", "v1")[1] == "v1"
     with pytest.raises(ValueError):
         prompts.obtener_prompt("rag-respuesta", "v99")

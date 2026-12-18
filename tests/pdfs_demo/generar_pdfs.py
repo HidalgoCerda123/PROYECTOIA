@@ -8,6 +8,8 @@ Uso:  python tests/pdfs_demo/generar_pdfs.py
 import hashlib
 import json
 import os
+import struct
+import zlib
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 DATOS_DEMO = os.path.join(CARPETA, "..", "datos_demo.json")
@@ -21,6 +23,40 @@ PDFS = {
                            "PATENTE: ABCD12 TIPO: Permiso de circulacion VENCE: 2020-03-31"],
     "padron_abcd12.pdf": ["Certificado de inscripcion (demostracion)", "PATENTE: ABCD12 TIPO: Padron VENCE: SIN"],
     "ilegible.pdf": ["Documento de demostracion sin datos de vehiculo."],
+    "licencia_juan_perez.pdf": ["Licencia de conducir clase B (demostracion)",
+                                "TITULAR: Juan Perez Soto TIPO: Licencia de conducir VENCE: 2099-06-30"],
+}
+# Foto (PNG) de un certificado: texto visible en pixeles (lo lee Gemini) y en un bloque tEXt (lo lee el simulado)
+FOTOS = {
+    "foto_revision_efgh34.png": (["REVISION TECNICA", "PATENTE: EFGH34", "VENCE: 2099-07-31"],
+                                 "PATENTE: EFGH34 TIPO: Revision tecnica VENCE: 2099-07-31"),
+}
+# Fuente de mapa de bits 5x7 (solo los caracteres que usan las fotos de demostracion)
+FUENTE = {
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "C": ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    "F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+    "G": ["01111", "10000", "10000", "10011", "10001", "10001", "01111"],
+    "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "I": ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    "V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+    "0": ["01110", "10011", "10101", "10101", "11001", "10001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00001", "01110"],
+    ":": ["00000", "00100", "00100", "00000", "00100", "00100", "00000"],
+    "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
+    " ": ["00000"] * 7,
 }
 # PDF que crean el estado base de ABCD12 (lo que tambien guarda datos_demo.json)
 BASE_ABCD12 = ["soap_abcd12.pdf", "permiso_abcd12.pdf", "padron_abcd12.pdf"]
@@ -49,6 +85,31 @@ def pdf_minimo(lineas):
     return salida
 
 
+def _bloque(tipo, datos):
+    return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos) & 0xFFFFFFFF)
+
+
+def png_texto(lineas, texto_oculto, escala=4, margen=24):
+    """PNG en escala de grises con las lineas dibujadas (fondo blanco, letras negras) y un bloque tEXt."""
+    ancho = max(len(l) for l in lineas) * 6 * escala + 2 * margen
+    alto = len(lineas) * 10 * escala + 2 * margen
+    pixeles = [[255] * ancho for _ in range(alto)]
+    for n, linea in enumerate(lineas):
+        for i, caracter in enumerate(linea):
+            for fila, bits in enumerate(FUENTE[caracter]):
+                for col, bit in enumerate(bits):
+                    if bit == "1":
+                        for dy in range(escala):
+                            for dx in range(escala):
+                                y = margen + (n * 10 + fila) * escala + dy
+                                x = margen + (i * 6 + col) * escala + dx
+                                pixeles[y][x] = 0
+    crudo = b"".join(b"\x00" + bytes(f) for f in pixeles)
+    return (b"\x89PNG\r\n\x1a\n" + _bloque(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, 0, 0, 0, 0))
+            + _bloque(b"tEXt", b"Comment\x00" + texto_oculto.encode("latin-1"))
+            + _bloque(b"IDAT", zlib.compress(crudo, 9)) + _bloque(b"IEND", b""))
+
+
 def main():
     hashes = {}
     for nombre, lineas in PDFS.items():
@@ -56,6 +117,9 @@ def main():
         with open(os.path.join(CARPETA, nombre), "wb") as f:
             f.write(contenido)
         hashes[nombre] = hashlib.sha256(contenido).hexdigest()
+    for nombre, (lineas, oculto) in FOTOS.items():
+        with open(os.path.join(CARPETA, nombre), "wb") as f:
+            f.write(png_texto(lineas, oculto))
     with open(os.path.join(CARPETA, "no_es_pdf.pdf"), "wb") as f:
         f.write(b"Esto es texto plano con extension .pdf, no un PDF.\n")
 

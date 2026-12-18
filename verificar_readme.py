@@ -36,7 +36,7 @@ def reglas(texto):
             errores.append(f"la variable {var} de .env.example no se explica")
     rutas_api = set(re.findall(r'@app\.\w+\("([^"]+)"', leer("servicio/main.py")))
     rutas_api = {re.sub(r"\{\w+\}", "{}", r) for r in rutas_api}
-    for ruta in re.findall(r"`(?:GET|POST) (/[^` ]*)`", texto):
+    for ruta in re.findall(r"`(?:GET|POST|PUT|DELETE) (/[^` ?]*)[^`]*`", texto):
         if re.sub(r"\{\w+\}", "{}", ruta) not in rutas_api:
             errores.append(f"el README documenta {ruta}, que la API no tiene")
     for ids, doc in (("D", "docs/decisiones.md"), ("LIM", "docs/limitaciones.md")):

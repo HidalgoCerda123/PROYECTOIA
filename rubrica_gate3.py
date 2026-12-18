@@ -13,7 +13,7 @@ EXIGENCIA = 0.60
 # id, nombre, peso, comprobaciones (nombres de verificar_gate3.COMPROBACIONES)
 CRITERIOS = [
     ("C1", "Problema, requerimientos y arquitectura", 10, ["ficha", "arquitectura", "decisiones"]),
-    ("C2", "Funcionamiento de punta a punta", 25, ["pruebas_api", "registro_casos", "matriz", "demo", "stack"]),
+    ("C2", "Funcionamiento de punta a punta", 25, ["pruebas_api", "pruebas_funciones", "registro_casos", "matriz", "demo", "stack"]),
     ("C3", "Integración de IA, orquestación y RAG", 15, ["pruebas_rag", "pruebas_seguridad", "corrida_real"]),
     ("C4", "Backend FastAPI y Docker", 15, ["dockerfile_api", "dockerfile_interfaz", "compose", "stack"]),
     ("C5", "QA y pruebas", 10, ["pytest", "matriz", "registro_casos"]),
@@ -31,10 +31,18 @@ NO_COMPENSABLES = [
       "nodo:tests/test_gate2.py::test_1_pipeline_sin_excepciones"]),
     ("NC-4", "Las respuestas citan una fuente que existe", ["nodo:tests/test_gate2.py::test_2_respuesta_cita_fuente"]),
     ("NC-5", "Supervisión humana real antes de cambiar una fecha",
-     ["nodo:tests/test_api.py::test_cambio_de_fecha_pausa_y_se_aplica_solo_al_aprobar"]),
+     ["nodo:tests/test_api.py::test_cambio_de_fecha_pausa_y_se_aplica_solo_al_aprobar",
+      "nodo:tests/test_api.py::test_solo_el_dueno_decide_un_cambio_de_fecha",
+      "nodo:tests/test_api.py::test_pdf_nuevo_queda_en_borrador_y_se_registra_al_confirmar"]),
     ("NC-6", "Logs sin el contenido de preguntas ni documentos",
      ["nodo:tests/test_gate2.py::test_3_logs_sin_contenido_crudo",
-      "nodo:tests/test_api.py::test_cada_respuesta_trae_trace_id_y_el_log_no_guarda_la_pregunta"]),
+      "nodo:tests/test_api.py::test_cada_respuesta_trae_trace_id_y_el_log_no_guarda_la_pregunta",
+      "nodo:tests/test_seguridad.py::test_A09_claves_y_tokens_nunca_quedan_en_claro",
+      "nodo:tests/test_seguridad.py::test_A12_la_clave_del_correo_no_sale_en_logs_ni_errores"]),
+    ("NC-7", "Los datos de la flota solo se ven con sesión y según el rol",
+     ["nodo:tests/test_seguridad.py::test_A10_el_encargado_no_puede_crear_usuarios_ni_subirse_de_rol",
+      "nodo:tests/test_seguridad.py::test_A11_cerrar_sesion_invalida_el_token",
+      "nodo:tests/test_seguridad.py::test_A08_fuerza_bruta_bloquea_el_usuario"]),
 ]
 
 

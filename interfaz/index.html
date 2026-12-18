@@ -2,233 +2,529 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FLOTAPP">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono.svg">
 <title>FLOTAPP · Vencimientos de la flota</title>
 <style>
   :root {
-    --tinta:#0f172a; --texto:#334155; --suave:#64748b; --tenue:#94a3b8;
-    --linea:#e2e8f0; --fondo:#f1f5f9; --panel:#ffffff;
-    --marca:#0b3b6f; --marca-2:#1d5fa8; --acento:#2563eb; --acento-suave:#eff6ff;
-    --verde:#15803d; --verde-suave:#dcfce7;
-    --ambar:#b45309; --ambar-suave:#fef3c7;
-    --rojo:#b91c1c; --rojo-suave:#fee2e2;
-    --gris:#475569; --gris-suave:#e2e8f0;
-    --radio:12px; --sombra:0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.04);
+    --negro:#111111; --texto:#1c1c1c; --gris:#8e8e8e; --gris-2:#b5b5b5;
+    --linea:#e6e6e6; --fondo:#e9e9e9; --hoja:#ffffff; --tarjeta:#f2f2f2; --tarjeta-2:#ebebeb;
+    --rojo:#d93025; --ambar:#e8a317; --verde:#2e9e5b;
+    --radio:28px; --radio-chico:20px;
   }
   * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:var(--texto); background:var(--fondo); }
-  button, input { font:inherit; }
-  svg { width:18px; height:18px; flex:none; }
+  [hidden] { display:none !important; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:15px/1.45 "Inter", "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif; color:var(--texto);
+         background:var(--fondo); -webkit-font-smoothing:antialiased; }
+  button, input, select { font:inherit; color:inherit; }
+  svg { width:20px; height:20px; flex:none; }
+  code { font-size:13px; background:var(--tarjeta); padding:1px 6px; border-radius:6px; }
 
-  /* ---------- barra superior ---------- */
-  .barra { background:linear-gradient(90deg, var(--marca), var(--marca-2)); color:#fff; }
-  .barra-in { max-width:1200px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; gap:14px; }
-  .logo { width:36px; height:36px; border-radius:9px; background:rgba(255,255,255,.14); display:grid; place-items:center; }
-  .logo svg { width:20px; height:20px; }
-  .marca h1 { margin:0; font-size:17px; letter-spacing:.4px; font-weight:700; }
-  .marca p { margin:0; font-size:12.5px; opacity:.78; }
-  .salud { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12.5px; background:rgba(255,255,255,.12);
-           padding:6px 12px; border-radius:999px; }
-  .punto { width:8px; height:8px; border-radius:50%; background:var(--tenue); }
-  .salud.ok .punto { background:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.25); }
-  .salud.mal .punto { background:#f87171; }
+  /* ---------- tipografia ---------- */
+  .titulo-grande { margin:0; font-size:40px; line-height:1.05; font-weight:500; letter-spacing:-.03em; color:var(--negro); }
+  .titulo-grande + .sub-grande, .sub-grande { margin:2px 0 0; font-size:40px; line-height:1.05; font-weight:500; letter-spacing:-.03em; color:var(--gris-2); }
+  .titulo-medio { margin:0; font-size:22px; font-weight:500; letter-spacing:-.02em; color:var(--negro); }
+  .etq { display:block; font-size:13px; color:var(--gris); font-weight:400; }
+  .gris { color:var(--gris); }
 
   /* ---------- estructura ---------- */
-  main { max-width:1200px; margin:0 auto; padding:24px 28px 56px; }
-  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:22px; }
-  .kpi { background:var(--panel); border:1px solid var(--linea); border-radius:var(--radio); box-shadow:var(--sombra);
-         padding:14px 16px; border-left:4px solid var(--c); }
-  .kpi span { display:block; font-size:12px; color:var(--suave); text-transform:uppercase; letter-spacing:.5px; font-weight:600; }
-  .kpi strong { display:block; font-size:28px; line-height:1.2; color:var(--tinta); margin-top:2px; }
-  .kpi small { color:var(--tenue); font-size:12px; }
-  .rejilla { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:22px; align-items:start; }
-  .lateral { display:grid; gap:22px; position:sticky; top:20px; }
-  .panel { background:var(--panel); border:1px solid var(--linea); border-radius:var(--radio); box-shadow:var(--sombra); }
-  .panel-cab { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--linea); }
-  .panel-cab h2 { margin:0; font-size:15px; color:var(--tinta); font-weight:650; }
-  .panel-cab p { margin:0; font-size:12.5px; color:var(--suave); }
-  .panel-cab .icono { width:32px; height:32px; border-radius:8px; background:var(--acento-suave); color:var(--acento);
-                      display:grid; place-items:center; }
-  .panel-cuerpo { padding:16px 18px; }
-  .seccion-titulo { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 12px; }
-  .seccion-titulo h2 { margin:0; font-size:16px; color:var(--tinta); }
-  .seccion-titulo span { color:var(--suave); font-size:13px; }
+  .marco { max-width:1180px; margin:0 auto; padding:0 24px; }
+  header.cabecera { padding:22px 0 6px; }
+  .fila-marca { display:flex; align-items:center; gap:12px; }
+  .marca { font-weight:600; letter-spacing:.08em; font-size:13px; color:var(--negro); }
+  .derecha { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .pastilla { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--gris); }
+  .punto { width:7px; height:7px; border-radius:50%; background:var(--gris-2); }
+  .ok .punto { background:var(--verde); }
+  .mal .punto { background:var(--rojo); }
+  #pastilla-usuario { color:var(--negro); background:var(--hoja); padding:7px 14px; border-radius:999px; }
+  nav { display:flex; gap:26px; margin-top:22px; overflow-x:auto; scrollbar-width:none; }
+  nav button { background:none; border:0; padding:6px 0; cursor:pointer; color:var(--gris); font-size:15px; white-space:nowrap;
+               display:flex; align-items:center; gap:6px; border-bottom:2px solid transparent; }
+  nav button.activa { color:var(--negro); border-bottom-color:var(--negro); }
+  nav button:hover { color:var(--negro); }
+  .contador { min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:var(--negro); color:#fff; font-size:11.5px;
+              display:inline-grid; place-items:center; }
+  .contador:empty, .contador[data-n="0"] { display:none; }
+  main { padding-top:18px; padding-bottom:140px; }
+  section[data-pagina] > .encabezado { margin:10px 0 22px; }
+  .bloque { margin-top:40px; }
+  .seccion-cab { display:flex; align-items:flex-end; gap:12px; margin:0 0 14px; flex-wrap:wrap; }
+  .seccion-cab .derecha { margin-left:auto; }
 
-  /* ---------- vehiculos ---------- */
-  #flota { display:grid; gap:14px; }
-  .vehiculo { overflow:hidden; }
-  .vehiculo-cab { display:flex; align-items:center; gap:14px; padding:14px 18px; border-bottom:1px solid var(--linea); background:#fbfcfe; }
-  .placa { display:inline-flex; flex-direction:column; align-items:center; border:2px solid var(--tinta); border-radius:6px;
-           background:#fff; padding:2px 12px 3px; min-width:104px; }
-  .placa small { font-size:8.5px; letter-spacing:2.5px; color:var(--suave); font-weight:700; line-height:1.1; }
-  .placa b { font:700 20px/1.1 Consolas, "Courier New", monospace; letter-spacing:2px; color:var(--tinta); }
-  .vehiculo-cab .resumen-vehiculo { color:var(--suave); font-size:13px; }
-  .vehiculo-cab .peor { margin-left:auto; }
-  table { width:100%; border-collapse:collapse; table-layout:fixed; }
-  th:nth-child(1) { width:32%; } th:nth-child(2) { width:20%; } th:nth-child(3) { width:26%; }
-  th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--tenue); font-weight:600;
-       padding:10px 18px 6px; }
-  td { padding:11px 18px; border-top:1px solid var(--linea); vertical-align:middle; }
-  td.doc { color:var(--tinta); font-weight:600; }
-  td.fecha { font-variant-numeric:tabular-nums; }
-  td.plazo { color:var(--suave); font-size:13px; }
-  .insignia { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px;
-              font-weight:650; background:var(--fs); color:var(--fc); white-space:nowrap; }
-  .insignia::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--fc); }
-  .VIGENTE { --fc:var(--verde); --fs:var(--verde-suave); }
-  .POR-VENCER { --fc:var(--ambar); --fs:var(--ambar-suave); }
-  .VENCIDO { --fc:var(--rojo); --fs:var(--rojo-suave); }
-  .SIN-VENCIMIENTO { --fc:var(--gris); --fs:var(--gris-suave); }
-  .vacio { text-align:center; padding:48px 24px; color:var(--suave); }
-  .vacio .icono-grande { width:56px; height:56px; margin:0 auto 12px; border-radius:14px; background:var(--acento-suave);
-                         color:var(--acento); display:grid; place-items:center; }
-  .vacio .icono-grande svg { width:28px; height:28px; }
-  .vacio h3 { margin:0 0 4px; color:var(--tinta); font-size:15px; }
+  /* ---------- hoja blanca (como el panel de datos de la imagen) ---------- */
+  .hoja { background:var(--hoja); border-radius:var(--radio); padding:22px 24px; }
+  .hoja + .hoja { margin-top:14px; }
+  .datos { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); overflow:hidden; }
+  .dato { position:relative; padding:4px 16px 4px 18px; margin-left:-1px; border-left:1px solid var(--linea); min-width:0; }
+  .dato b { display:block; font-size:19px; font-weight:500; color:var(--negro); letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
+  .dato small { display:flex; align-items:center; gap:6px; color:var(--gris); font-size:12.5px; margin-top:2px; }
+  .datos.general .dato b { font-size:34px; line-height:1.1; letter-spacing:-.03em; }
+  .datos.dos { grid-template-columns:1fr 1fr; }
+  .datos.dos .dato { border-left:0; padding-left:0; }
 
-  /* ---------- subir ---------- */
-  .zona { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:22px 16px;
-          border:1.5px dashed #cbd5e1; border-radius:10px; background:#f8fafc; cursor:pointer; transition:.15s; color:var(--suave); }
-  .zona:hover, .zona.encima { border-color:var(--acento); background:var(--acento-suave); color:var(--acento); }
-  .zona svg { width:28px; height:28px; }
-  .zona b { color:var(--tinta); font-weight:600; }
-  .zona small { font-size:12px; }
-  .zona.ocupada { pointer-events:none; opacity:.7; }
-  #archivo { display:none; }
+  /* ---------- tarjetas de vehiculo ---------- */
+  .rejilla-vehiculos { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap:18px; align-items:start; }
+  .vehiculo { background:var(--tarjeta); border-radius:36px; overflow:hidden; }
+  .vehiculo-cab { display:flex; align-items:flex-start; gap:12px; padding:28px 28px 0; }
+  .vehiculo-cab .titulos { min-width:0; }
+  .vehiculo-cab .titulo-grande, .vehiculo-cab .sub-grande { font-size:34px; }
+  .vehiculo-cab .sub-grande { font-size:20px; letter-spacing:-.01em; margin-top:6px; }
+  .vehiculo-cab .acciones { margin-left:auto; display:flex; gap:8px; }
+  .escena { display:grid; place-items:center; padding:30px 0 34px; }
+  .placa { display:inline-flex; flex-direction:column; align-items:center; background:#fff; border:3px solid var(--negro); border-radius:12px;
+           padding:6px 26px 8px; box-shadow:0 18px 30px -14px rgba(0,0,0,.35); }
+  .placa small { font-size:10px; letter-spacing:6px; color:var(--negro); font-weight:600; line-height:1.2; }
+  .placa b { font:600 44px/1 "DIN Alternate", "Bahnschrift", "Arial Narrow", Arial, sans-serif; letter-spacing:4px; color:var(--negro); }
+  .vehiculo .hoja { border-radius:var(--radio) var(--radio) 0 0; padding:24px 24px 26px; }
+  .vehiculo .hoja .etq-seccion { margin:22px 0 10px; }
+  .vehiculo .hoja .etq-seccion:first-child { margin-top:0; }
+  .dato .descargar { position:absolute; top:2px; right:6px; }
+  .mantencion { display:grid; grid-template-columns:1fr auto; gap:14px; align-items:end; }
+  .barra-km { grid-column:1 / -1; height:4px; background:var(--linea); border-radius:999px; overflow:hidden; }
+  .barra-km i { display:block; height:100%; background:var(--negro); }
+  .barra-km.VENCIDO i { background:var(--rojo); }
 
-  /* ---------- mensajes ---------- */
-  .aviso { margin-top:12px; padding:12px 14px; border-radius:10px; font-size:13.5px; display:flex; gap:10px; border:1px solid; }
-  .aviso:empty { display:none; }
-  .aviso svg { margin-top:1px; }
-  .aviso .cuerpo { flex:1; min-width:0; }
-  .aviso .titulo { font-weight:650; color:var(--tinta); }
-  .aviso.info { background:var(--acento-suave); border-color:#bfdbfe; color:var(--acento); }
-  .aviso.exito { background:#f0fdf4; border-color:#bbf7d0; color:var(--verde); }
-  .aviso.error { background:#fef2f2; border-color:#fecaca; color:var(--rojo); }
-  .aviso.pendiente { background:#fffbeb; border-color:#fde68a; color:var(--ambar); }
-  .aviso .detalle { color:var(--texto); }
-  .cambio { display:flex; align-items:center; gap:8px; margin:8px 0 10px; font-variant-numeric:tabular-nums; color:var(--texto); }
-  .cambio .antes { text-decoration:line-through; color:var(--suave); }
-  .cambio .despues { font-weight:700; color:var(--tinta); }
-  .acciones { display:flex; gap:8px; }
+  /* ---------- estado (punto + texto) ---------- */
+  .estado { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--negro); white-space:nowrap; }
+  .estado::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--fc, var(--gris-2)); }
+  .VIGENTE { --fc:var(--verde); }
+  .POR-VENCER { --fc:var(--ambar); }
+  .VENCIDO { --fc:var(--rojo); }
+  .SIN-VENCIMIENTO { --fc:var(--gris-2); }
+  .estado.pildora { padding:6px 12px; border-radius:999px; background:var(--hoja); }
+
+  /* ---------- conductores (como las tarjetas de opinion) ---------- */
+  .rejilla-gris { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:14px; }
+  .gris-card { background:var(--tarjeta); border-radius:var(--radio-chico); padding:20px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .hoja .gris-card { background:var(--tarjeta); }
+  .gris-card .arriba { display:flex; align-items:center; gap:8px; }
+  .gris-card .arriba b { font-size:20px; font-weight:500; color:var(--negro); font-variant-numeric:tabular-nums; }
+  .gris-card .arriba .boton { margin-left:auto; }
+  .gris-card p { margin:0; color:var(--gris); font-size:14px; }
+  .persona { display:flex; align-items:center; gap:10px; margin-top:6px; color:var(--negro); }
+  .avatar { width:38px; height:38px; border-radius:50%; background:var(--negro); color:#fff; display:grid; place-items:center; font-size:13px; font-weight:600; }
 
   /* ---------- botones ---------- */
-  .boton { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 14px; border-radius:8px;
-           border:1px solid transparent; background:var(--acento); color:#fff; font-weight:600; cursor:pointer; transition:.15s; }
-  .boton:hover { filter:brightness(1.08); }
-  .boton.secundario { background:#fff; color:var(--texto); border-color:#cbd5e1; }
-  .boton.secundario:hover { background:#f8fafc; filter:none; }
-  .boton:disabled { opacity:.55; cursor:default; filter:none; }
-  .boton svg { width:16px; height:16px; }
+  .boton { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 22px; border-radius:16px; border:0;
+           background:var(--negro); color:#fff; cursor:pointer; transition:transform .1s, background .15s; text-decoration:none; font-size:15px; }
+  .boton:hover { background:#2b2b2b; }
+  .boton:active { transform:scale(.98); }
+  .boton.secundario { background:var(--tarjeta-2); color:var(--negro); }
+  .boton.secundario:hover { background:#e0e0e0; }
+  .hoja .boton.secundario { background:var(--tarjeta); }
+  .hoja .boton.secundario:hover { background:var(--tarjeta-2); }
+  .boton.peligro { background:var(--tarjeta-2); color:var(--rojo); }
+  .boton.chico { padding:8px 14px; border-radius:12px; font-size:13.5px; }
+  .boton.redondo { width:44px; height:44px; padding:0; border-radius:50%; background:var(--hoja); color:var(--negro); }
+  .boton.redondo:hover { background:#fafafa; }
+  .boton.icono-solo { width:34px; height:34px; padding:0; border-radius:50%; background:transparent; color:var(--negro); }
+  .boton.icono-solo:hover { background:var(--tarjeta); }
+  .boton:disabled { opacity:.4; cursor:default; transform:none; }
+  .boton svg { width:18px; height:18px; }
+  .acciones { display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* ---------- formularios ---------- */
+  label.campo { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--gris); }
+  .campo input, .campo select, .preguntar input { padding:14px 16px; border:0; border-radius:16px; background:var(--tarjeta); color:var(--negro);
+           font-size:15px; min-width:0; outline:none; }
+  .campo input:focus, .campo select:focus, .preguntar input:focus { box-shadow:0 0 0 2px var(--negro); }
+  .campo input:disabled { opacity:.45; }
+  .rejilla-form { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .rejilla-form .ancho { grid-column:1 / -1; }
+  .casilla { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--negro); }
+  .casilla input { width:18px; height:18px; accent-color:var(--negro); }
+
+  /* ---------- barra inferior (como "$150/hour · ♥ · Rent") ---------- */
+  .barra-inferior { position:fixed; left:0; right:0; bottom:0; z-index:20; padding:14px 0 calc(14px + env(safe-area-inset-bottom));
+                    background:linear-gradient(to top, var(--fondo) 70%, rgba(233,233,233,0)); }
+  .barra-inferior .marco { display:flex; align-items:center; gap:12px; }
+  .resumen-barra { min-width:0; margin-right:auto; }
+  .resumen-barra b { display:block; font-size:34px; font-weight:500; letter-spacing:-.03em; line-height:1; color:var(--negro); white-space:nowrap; }
+  .resumen-barra small { color:var(--gris); font-size:13px; }
+  .cuadrado { width:60px; height:60px; border-radius:18px; border:0; background:var(--hoja); color:var(--negro); display:grid; place-items:center; cursor:pointer; flex:none; }
+  .cuadrado:hover { background:#fafafa; }
+  .cuadrado svg { width:22px; height:22px; }
+  .pildora-negra { height:60px; min-width:190px; padding:0 30px; border-radius:18px; background:var(--negro); color:#fff; display:inline-flex;
+                   align-items:center; justify-content:center; gap:10px; cursor:pointer; font-size:16px; flex:none; transition:transform .1s; }
+  .pildora-negra:hover { background:#2b2b2b; }
+  .pildora-negra.encima { transform:scale(1.04); box-shadow:0 0 0 4px rgba(17,17,17,.15); }
+  .pildora-negra.ocupada { pointer-events:none; opacity:.6; }
+  .solo-movil { display:none !important; }
+
+  /* ---------- avisos ---------- */
+  .aviso { margin-top:14px; padding:16px 18px; border-radius:var(--radio-chico); font-size:14px; display:flex; gap:12px; background:var(--hoja); color:var(--negro); }
+  .aviso:empty { display:none; }
+  .aviso .cuerpo { flex:1; min-width:0; }
+  .aviso .titulo { font-weight:600; }
+  .aviso .detalle { color:var(--gris); }
+  .aviso.error > svg { color:var(--rojo); }
+  .aviso.pendiente > svg { color:var(--ambar); }
+  .aviso.exito > svg { color:var(--verde); }
+  .hoja .aviso, dialog .aviso { background:var(--tarjeta); }
+  .aviso .acciones { margin-top:12px; }
+  .aviso .cerrar-aviso { background:none; border:0; color:var(--gris); cursor:pointer; padding:0 2px; align-self:flex-start; font-size:16px; }
+  #res-subir { position:fixed; z-index:21; left:50%; transform:translateX(-50%); bottom:calc(100px + env(safe-area-inset-bottom));
+               width:min(520px, calc(100vw - 32px)); margin:0; box-shadow:0 20px 50px -12px rgba(0,0,0,.3); }
+  .cambio { display:flex; align-items:center; gap:10px; margin:10px 0 4px; font-variant-numeric:tabular-nums; font-size:18px; }
+  .cambio .antes { text-decoration:line-through; color:var(--gris); }
+  .cambio .despues { font-weight:600; }
+
+  /* ---------- listas ---------- */
+  .lista { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .lista li { background:var(--hoja); border-radius:var(--radio-chico); padding:16px 20px; display:flex; gap:14px; align-items:center; }
+  .lista li .principal { flex:1; min-width:0; }
+  .lista li b { font-weight:500; color:var(--negro); }
+  .lista li small { color:var(--gris); display:block; font-size:13px; }
+  .lista li.vacio { color:var(--gris); justify-content:center; }
+  .lista li.grupo { background:none; padding:14px 4px 0; display:block; }
+  .lista li.grupo:first-child { padding-top:0; }
+  .lista li.grupo b { font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  .lote { margin-top:8px; display:grid; gap:4px; font-size:13.5px; }
+  .lote .fila b { font-weight:600; }
+  .lote .fila.mal { color:var(--rojo); }
+  .lote .fila span { color:var(--gris); }
+  .hoja .lista li { background:var(--tarjeta); }
+  .vacio-grande { background:var(--tarjeta); border-radius:36px; padding:56px 28px; text-align:center; color:var(--gris); }
+  .vacio-grande .titulo-medio { margin-bottom:6px; }
+
+  /* ---------- tablas (historial, fechas legales) ---------- */
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12.5px; color:var(--gris); font-weight:400; padding:0 12px 10px 0; }
+  td { padding:12px 12px 12px 0; border-top:1px solid var(--linea); vertical-align:top; overflow-wrap:anywhere; color:var(--negro); }
+  td small { display:block; color:var(--gris); font-size:12.5px; }
+  .num, td.fecha { font-variant-numeric:tabular-nums; white-space:nowrap; }
 
   /* ---------- asistente ---------- */
-  #conversacion { display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto; margin-bottom:12px; }
+  .asistente { max-width:760px; }
+  #conversacion { display:flex; flex-direction:column; gap:10px; max-height:420px; overflow-y:auto; margin-bottom:14px; }
   #conversacion:empty { display:none; }
-  .burbuja { padding:10px 12px; border-radius:12px; max-width:92%; white-space:pre-wrap; font-size:13.5px; }
-  .burbuja.yo { align-self:flex-end; background:var(--acento); color:#fff; border-bottom-right-radius:4px; }
-  .burbuja.app { align-self:flex-start; background:#f1f5f9; color:var(--tinta); border-bottom-left-radius:4px; }
-  .burbuja.app.error { background:#fef2f2; color:var(--rojo); }
-  .burbuja.cargando { color:var(--suave); font-style:italic; }
-  .fuentes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-  .fuente { font-size:11.5px; padding:2px 8px; border-radius:6px; background:#fff; border:1px solid var(--linea); color:var(--suave); }
-  .sugerencias { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
-  .sugerencia { font-size:12.5px; padding:5px 10px; border-radius:999px; border:1px solid var(--linea); background:#fff;
-                color:var(--texto); cursor:pointer; }
-  .sugerencia:hover { border-color:var(--acento); color:var(--acento); }
-  .preguntar { display:flex; gap:8px; }
-  .preguntar input { flex:1; min-width:0; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; color:var(--tinta); }
-  .preguntar input:focus { outline:2px solid #bfdbfe; border-color:var(--acento); }
-  .nota { margin:10px 0 0; font-size:12px; color:var(--tenue); }
+  .burbuja { padding:14px 16px; border-radius:20px; max-width:88%; white-space:pre-wrap; font-size:14.5px; }
+  .burbuja.yo { align-self:flex-end; background:var(--negro); color:#fff; border-bottom-right-radius:6px; }
+  .burbuja.app { align-self:flex-start; background:var(--tarjeta); color:var(--negro); border-bottom-left-radius:6px; }
+  .burbuja.app.error { color:var(--rojo); }
+  .burbuja.cargando { color:var(--gris); }
+  .fuentes { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .fuente { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--hoja); color:var(--gris); }
+  .sugerencias { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:14px; }
+  .sugerencia { text-align:left; padding:16px 18px; border-radius:var(--radio-chico); border:0; background:var(--tarjeta); color:var(--negro); cursor:pointer; font-size:14px; }
+  .sugerencia:hover { background:var(--tarjeta-2); }
+  .preguntar { display:flex; gap:10px; }
+  .preguntar input { flex:1; }
+  .preguntar .boton { width:52px; height:52px; padding:0; border-radius:16px; flex:none; }
+  .nota { margin:12px 0 0; font-size:12.5px; color:var(--gris); }
 
-  footer { text-align:center; color:var(--tenue); font-size:12px; padding:0 0 28px; }
+  /* ---------- dialogos ---------- */
+  dialog { border:0; border-radius:var(--radio); padding:0; width:min(540px, calc(100vw - 24px)); color:var(--texto); background:var(--hoja);
+           box-shadow:0 30px 80px -20px rgba(0,0,0,.45); }
+  dialog::backdrop { background:rgba(20,20,20,.35); backdrop-filter:blur(3px); }
+  .dlg-cab { display:flex; align-items:flex-start; gap:12px; padding:26px 26px 6px; }
+  .dlg-cab .titulo-medio { font-size:26px; }
+  .dlg-cuerpo { padding:16px 26px 8px; }
+  .pie { display:flex; gap:10px; justify-content:flex-end; padding:18px 26px 26px; flex-wrap:wrap; }
+  .pie .boton { padding:15px 26px; }
+  .cerrar { margin-left:auto; width:40px; height:40px; border-radius:50%; border:0; background:var(--tarjeta); cursor:pointer; color:var(--negro); flex:none; }
 
-  @media (max-width: 960px) {
-    .rejilla { grid-template-columns:1fr; }
-    .lateral { position:static; }
-    .kpis { grid-template-columns:repeat(2, 1fr); }
-  }
-  @media (max-width: 560px) {
-    main, .barra-in { padding-left:16px; padding-right:16px; }
-    th:nth-child(4), td:nth-child(4) { display:none; }
-    td, th { padding-left:12px; padding-right:12px; }
+  /* ---------- login ---------- */
+  #pantalla-login { min-height:100vh; display:grid; place-items:center; padding:24px; }
+  .caja-login { width:min(400px, 100%); background:var(--hoja); border-radius:36px; padding:36px 30px 30px; }
+  .caja-login .titulo-grande, .caja-login .sub-grande { font-size:36px; }
+  .caja-login .escena { padding:30px 0 28px; }
+  .caja-login .placa b { font-size:30px; }
+  .caja-login form { display:grid; gap:12px; }
+  .caja-login .boton { padding:17px; border-radius:18px; margin-top:6px; }
+
+  footer { text-align:center; color:var(--gris); font-size:12px; padding:30px 0 0; }
+
+  @media (max-width: 760px) {
+    .marco { padding:0 16px; }
+    .titulo-grande, .sub-grande { font-size:32px; }
+    .vehiculo-cab { padding:24px 22px 0; }
+    .vehiculo-cab .titulo-grande { font-size:30px; }
+    .vehiculo .hoja { padding:22px 20px 24px; }
+    .placa b { font-size:36px; }
+    .datos.general .dato b { font-size:28px; }
+    .datos { grid-template-columns:repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+    .datos.general { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .dato { padding:4px 10px 4px 12px; }
+    .hoja { padding:20px 18px; }
+    .mantencion { grid-template-columns:1fr; }
+    .mantencion > .boton { justify-self:start; }
+    .vehiculo-cab .acciones .boton.redondo { width:40px; height:40px; }
+    .derecha { gap:6px; }
+    #pastilla-usuario { padding:6px 10px; font-size:12px; }
+    .rejilla-form { grid-template-columns:1fr; }
+    .solo-movil { display:grid !important; }
+    #pastilla-salud { display:none; }
+    .resumen-barra b { font-size:26px; }
+    .cuadrado, .pildora-negra { height:54px; }
+    .cuadrado { width:54px; }
+    .pildora-negra { min-width:0; padding:0 20px; }
+    .pildora-negra .texto-largo { display:none; }
+    nav { gap:20px; }
   }
 </style>
 </head>
 <body>
-<header class="barra">
-  <div class="barra-in">
-    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17"/><path d="M3 17v-2l2-1M21 17v-2l-2-1"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/><path d="M9 11V8h6v3"/></svg></div>
-    <div class="marca">
-      <h1>FLOTAPP</h1>
-      <p>Control de documentos y vencimientos de tu flota</p>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="pantalla-login" hidden>
+  <div class="caja-login">
+    <h1 class="titulo-grande">FLOTAPP</h1>
+    <p class="sub-grande">Tu flota al día</p>
+    <div class="escena"><div class="placa"><small>CHILE</small><b>FLOT·AP</b></div></div>
+    <form id="form-login">
+      <label class="campo">Usuario<input id="login-usuario" autocomplete="username" required></label>
+      <label class="campo">Clave<input id="login-clave" type="password" autocomplete="current-password" required></label>
+      <button class="boton" type="submit">Entrar</button>
+    </form>
+    <div id="res-login" class="aviso"></div>
+  </div>
+</section>
+
+<!-- ======================= APP ======================= -->
+<div id="app" hidden>
+<header class="cabecera">
+  <div class="marco">
+    <div class="fila-marca">
+      <span class="marca">FLOTAPP</span>
+      <div class="derecha">
+        <div class="pastilla" id="pastilla-salud"><span class="punto"></span><span id="salud-texto">Conectando…</span></div>
+        <div class="pastilla" id="pastilla-usuario"></div>
+        <button class="boton redondo" id="salir" type="button" title="Cerrar sesión" aria-label="Cerrar sesión">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="salud" id="salud"><span class="punto"></span><span id="salud-texto">Conectando…</span></div>
+    <nav id="pestanas">
+      <button data-p="flota" class="activa" type="button">Flota</button>
+      <button data-p="revisar" type="button">Por revisar <span class="contador" id="n-revisar"></span></button>
+      <button data-p="avisos" type="button">Recordatorios <span class="contador" id="n-avisos"></span></button>
+      <button data-p="admin" type="button" class="solo-dueno">Administración</button>
+    </nav>
   </div>
 </header>
 
-<main>
-  <div class="kpis">
-    <div class="kpi" style="--c:var(--verde)"><span>Vigentes</span><strong id="k-vigente">–</strong><small>más de 30 días</small></div>
-    <div class="kpi" style="--c:var(--ambar)"><span>Por vencer</span><strong id="k-por-vencer">–</strong><small>30 días o menos</small></div>
-    <div class="kpi" style="--c:var(--rojo)"><span>Vencidos</span><strong id="k-vencido">–</strong><small>requieren acción</small></div>
-    <div class="kpi" style="--c:var(--gris)"><span>Sin vencimiento</span><strong id="k-sin">–</strong><small>p. ej. padrón</small></div>
-  </div>
+<main class="marco">
+  <!-- ---------- FLOTA ---------- -->
+  <section data-pagina="flota">
+    <div class="encabezado">
+      <h1 class="titulo-grande">Mi flota</h1>
+      <p class="sub-grande" id="contador-vehiculos">&nbsp;</p>
+    </div>
 
-  <div class="rejilla">
-    <section>
-      <div class="seccion-titulo"><h2>Vehículos</h2><span id="contador"></span></div>
-      <div id="flota"><div class="panel vacio">Cargando…</div></div>
-    </section>
+    <div class="hoja">
+      <span class="etq">estado general</span>
+      <div class="seccion-cab" style="margin:2px 0 18px"><span class="titulo-medio">Documentos y mantenciones</span></div>
+      <div class="datos general">
+        <div class="dato"><span class="etq">vigentes</span><b id="k-vigente">–</b><small>más de 30 días</small></div>
+        <div class="dato"><span class="etq">por vencer</span><b id="k-por-vencer">–</b><small>30 días o 1.000 km</small></div>
+        <div class="dato"><span class="etq">vencidos</span><b id="k-vencido">–</b><small>requieren acción</small></div>
+      </div>
+    </div>
 
-    <aside class="lateral">
-      <section class="panel">
-        <div class="panel-cab">
-          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/></svg></div>
-          <div><h2>Subir documento</h2><p>Permiso, padrón, revisión técnica o SOAP</p></div>
-        </div>
-        <div class="panel-cuerpo">
-          <label class="zona" id="zona" for="archivo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-            <span><b>Arrastra un PDF aquí</b> o haz clic para elegirlo</span>
-            <small>Máximo 10 MB · se lee automáticamente</small>
-          </label>
-          <input type="file" id="archivo" accept="application/pdf,.pdf">
-          <div id="res-subir" class="aviso"></div>
-        </div>
-      </section>
+    <div class="bloque">
+      <div class="seccion-cab"><div><span class="etq">vehículos</span><span class="titulo-medio">Vencimientos por patente</span></div></div>
+      <div id="flota" class="rejilla-vehiculos"><div class="vacio-grande">Cargando…</div></div>
+    </div>
 
-      <section class="panel">
-        <div class="panel-cab">
-          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 16.5h.01"/></svg></div>
-          <div><h2>Asistente</h2><p>Preguntas sobre trámites, con la fuente citada</p></div>
+    <div class="bloque" id="bloque-conductores" hidden>
+      <div class="seccion-cab"><div><span class="etq">conductores</span><span class="titulo-medio">Licencias de conducir</span></div></div>
+      <div id="conductores" class="rejilla-gris"></div>
+    </div>
+
+    <div class="bloque asistente">
+      <div class="seccion-cab"><div><span class="etq">asistente</span><span class="titulo-medio">Pregunta sobre tus documentos</span></div></div>
+      <div class="hoja">
+        <div id="conversacion" aria-live="polite"></div>
+        <div class="sugerencias" id="sugerencias">
+          <button class="sugerencia" type="button">¿Qué documentos tengo vencidos?</button>
+          <button class="sugerencia" type="button">¿Desde cuándo rige el SOAP anual?</button>
+          <button class="sugerencia" type="button">¿Cuándo me toca la revisión técnica si mi patente termina en 4?</button>
         </div>
-        <div class="panel-cuerpo">
-          <div id="conversacion" aria-live="polite"></div>
-          <div class="sugerencias" id="sugerencias">
-            <button class="sugerencia" type="button">¿Desde cuándo rige el SOAP anual?</button>
-            <button class="sugerencia" type="button">¿Qué necesito para renovar el permiso de circulación?</button>
-          </div>
-          <form class="preguntar" id="form-preguntar">
-            <input type="text" id="pregunta" maxlength="500" placeholder="Escribe tu pregunta…" autocomplete="off" required>
-            <button class="boton" type="submit" aria-label="Preguntar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-          </form>
-          <p class="nota">Las respuestas se basan en textos de apoyo, no en normativa oficial: verifica en la fuente.</p>
-        </div>
-      </section>
-    </aside>
-  </div>
+        <form class="preguntar" id="form-preguntar">
+          <input type="text" id="pregunta" maxlength="500" placeholder="Escribe tu pregunta…" autocomplete="off" required>
+          <button class="boton" type="submit" aria-label="Preguntar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <p class="nota">Responde con los textos de apoyo y con los datos de tu flota, citando la fuente. No es normativa oficial.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- POR REVISAR ---------- -->
+  <section data-pagina="revisar" hidden>
+    <div class="encabezado">
+      <h1 class="titulo-grande">Por revisar</h1>
+      <p class="sub-grande">Nada se guarda sin tu confirmación</p>
+    </div>
+    <div class="seccion-cab"><div><span class="etq">documentos leídos, agrupados por vehículo</span><span class="titulo-medio">Pendientes de confirmar</span></div>
+      <div class="derecha"><button class="boton" id="btn-revisar-todo" type="button" hidden>Revisar uno por uno</button></div></div>
+    <ul class="lista" id="lista-borradores"></ul>
+    <div class="bloque">
+      <div class="seccion-cab"><div><span class="etq">solo el dueño puede aprobarlos</span><span class="titulo-medio">Cambios de fecha</span></div></div>
+      <ul class="lista" id="lista-aprobaciones"></ul>
+    </div>
+  </section>
+
+  <!-- ---------- RECORDATORIOS ---------- -->
+  <section data-pagina="avisos" hidden>
+    <div class="encabezado">
+      <h1 class="titulo-grande">Recordatorios</h1>
+      <p class="sub-grande">30, 15 y 1 día antes</p>
+    </div>
+    <div class="seccion-cab">
+      <div><span class="etq" id="canal-avisos">&nbsp;</span><span class="titulo-medio">Avisos de hoy</span></div>
+      <div class="derecha"><button class="boton solo-dueno" type="button" id="btn-enviar">Enviar ahora</button></div>
+    </div>
+    <ul class="lista" id="lista-pendientes"></ul>
+    <div id="res-avisos" class="aviso"></div>
+
+    <div class="bloque">
+      <div class="seccion-cab"><div><span class="etq">cómo funcionan</span><span class="titulo-medio">Automáticos, una vez por aviso</span></div></div>
+      <div class="rejilla-gris">
+        <div class="gris-card" style="background:var(--hoja)"><b class="titulo-medio">30 · 15 · 1</b><p>días antes de cada vencimiento, y cuando algo vence.</p></div>
+        <div class="gris-card" style="background:var(--hoja)"><b class="titulo-medio">1.000 km</b><p>o menos para la próxima mantención.</p></div>
+        <div class="gris-card" style="background:var(--hoja)"><b class="titulo-medio">Lunes</b><p>un resumen semanal de la flota.</p></div>
+        <div class="gris-card" style="background:var(--hoja)"><b class="titulo-medio">Correo</b><p>todo junto en un solo mensaje, cada 6 horas, a <code>AVISOS_CORREO_PARA</code>.</p></div>
+      </div>
+    </div>
+
+    <div class="bloque" id="bloque-bandeja">
+      <div class="seccion-cab"><div><span class="etq">mientras el correo no esté configurado (<code>SMTP_HOST</code>)</span><span class="titulo-medio">Bandeja</span></div></div>
+      <ul class="lista" id="lista-bandeja"></ul>
+    </div>
+  </section>
+
+  <!-- ---------- ADMINISTRACION ---------- -->
+  <section data-pagina="admin" hidden>
+    <div class="encabezado">
+      <h1 class="titulo-grande">Administración</h1>
+      <p class="sub-grande">Usuarios e historial</p>
+    </div>
+    <div class="hoja">
+      <span class="etq">calidad de lectura</span>
+      <div class="seccion-cab" style="margin:2px 0 18px"><span class="titulo-medio">Qué tanto acierta el modelo</span></div>
+      <div id="metricas"></div>
+    </div>
+
+    <div class="bloque">
+      <div class="seccion-cab"><div><span class="etq">dueño: todo · encargado: sube, confirma y consulta</span><span class="titulo-medio">Usuarios</span></div></div>
+      <div id="lista-usuarios" class="rejilla-gris"></div>
+      <div class="hoja" style="margin-top:14px">
+        <span class="etq">nuevo usuario</span>
+        <form id="form-usuario" class="rejilla-form" style="margin-top:12px">
+          <label class="campo">Usuario<input id="nu-usuario" pattern="[a-z0-9_.\-]{3,32}" title="3 a 32: minúsculas, números, punto o guion" required></label>
+          <label class="campo">Clave (mínimo 10)<input id="nu-clave" type="password" minlength="10" autocomplete="new-password" required></label>
+          <label class="campo">Rol<select id="nu-rol"><option value="encargado">Encargado</option><option value="dueno">Dueño</option></select></label>
+          <div style="display:flex;align-items:flex-end"><button class="boton" type="submit" style="width:100%;padding:14px">Crear usuario</button></div>
+          <div id="res-usuario" class="aviso ancho"></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="bloque">
+      <div class="seccion-cab"><div><span class="etq">quién hizo qué y cuándo</span><span class="titulo-medio">Historial</span></div></div>
+      <div class="hoja">
+        <table><thead><tr><th style="width:150px">Fecha</th><th style="width:120px">Usuario</th><th>Acción</th></tr></thead><tbody id="historial"></tbody></table>
+      </div>
+    </div>
+  </section>
+  <footer>FLOTAPP · nada se guarda sin tu revisión · los cambios de fecha requieren aprobación del dueño</footer>
 </main>
-<footer>FLOTAPP · los cambios de fecha requieren tu aprobación antes de aplicarse</footer>
+
+<!-- barra inferior: estado general + calendario + subir (como "precio · favorito · arrendar") -->
+<div class="barra-inferior">
+  <div class="marco">
+    <div class="resumen-barra"><b id="k-titular">–</b><small id="k-sub">en tu flota</small></div>
+    <button class="cuadrado" type="button" id="btn-ics" title="Agregar todos los vencimientos a mi calendario" aria-label="Agregar a mi calendario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    </button>
+    <button class="cuadrado solo-movil" type="button" id="btn-camara" title="Tomar foto" aria-label="Tomar foto de un documento">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+    <label class="pildora-negra" id="zona" for="archivo" title="Elige o arrastra un PDF o una foto (máx. 10 MB)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <span>Subir<span class="texto-largo">&nbsp;documento</span></span>
+    </label>
+    <input type="file" id="archivo" accept="application/pdf,image/jpeg,image/png" multiple hidden>
+    <input type="file" id="camara" accept="image/*" capture="environment" hidden>
+  </div>
+</div>
+<div id="res-subir" class="aviso"></div>
+</div>
+
+<!-- ======================= DIALOGOS ======================= -->
+<dialog id="dlg-revisar">
+  <form method="dialog" id="form-revisar">
+    <div class="dlg-cab">
+      <div><span class="etq" id="rev-archivo"></span><h2 class="titulo-medio">Revisa lo que leyó FLOTAPP</h2></div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dlg-cuerpo">
+      <div id="rev-advertencias"></div>
+      <div class="rejilla-form" style="margin-top:10px">
+        <label class="campo ancho">Tipo de documento<select id="rev-tipo"></select></label>
+        <label class="campo" id="rev-campo-patente">Patente<input id="rev-patente" maxlength="6" style="text-transform:uppercase"></label>
+        <label class="campo ancho" id="rev-campo-titular" hidden>Titular (nombre completo)<input id="rev-titular" maxlength="80"></label>
+        <label class="campo">Vencimiento<input id="rev-vencimiento" type="date"></label>
+        <label class="casilla ancho"><input type="checkbox" id="rev-sin"> Este documento no vence</label>
+      </div>
+      <div id="rev-resultado" class="aviso"></div>
+    </div>
+    <div class="pie">
+      <button class="boton peligro" type="button" id="rev-descartar">Descartar</button>
+      <button class="boton" type="submit" id="rev-confirmar">Confirmar y guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-mantencion">
+  <form method="dialog" id="form-mantencion">
+    <div class="dlg-cab"><div><span class="etq" id="man-patente"></span><h2 class="titulo-medio">Mantención por kilometraje</h2></div>
+      <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+    <div class="dlg-cuerpo rejilla-form">
+      <label class="campo ancho">Kilometraje actual (odómetro)<input id="man-actual" type="number" min="0" required></label>
+      <label class="campo">Última mantención (km)<input id="man-ultima" type="number" min="0" required></label>
+      <label class="campo">Cada cuántos km<input id="man-cada" type="number" min="1000" step="500" value="10000" required></label>
+      <div id="man-resultado" class="aviso ancho"></div>
+    </div>
+    <div class="pie"><button class="boton" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-fechas">
+  <div class="dlg-cab"><div><span class="etq" id="fec-patente"></span><h2 class="titulo-medio">Fechas que fija la norma</h2></div>
+    <button class="cerrar" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="dlg-cuerpo">
+    <table><thead><tr><th>Documento</th><th>Debería vencer</th><th>Registrado</th></tr></thead><tbody id="fec-tabla"></tbody></table>
+    <p class="nota" id="fec-nota" style="padding-bottom:18px"></p>
+  </div>
+</dialog>
 
 <script>
 // Todo el texto que viene de la API se inserta con textContent (nunca innerHTML).
 const $ = (id) => document.getElementById(id);
+const TIPOS = ["Permiso de circulacion", "Padron", "Revision tecnica", "SOAP", "Certificado de gases", "Seguro automotriz", "Licencia de conducir"];
+const LICENCIA = "Licencia de conducir";
+const ORDEN = { "VENCIDO": 0, "POR VENCER": 1, "VIGENTE": 2, "SIN VENCIMIENTO": 3 };
+const NOMBRE_ESTADO = { "VENCIDO": "Vencido", "POR VENCER": "Por vencer", "VIGENTE": "Vigente", "SIN VENCIMIENTO": "Sin vencimiento" };
 const ICONOS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
   exito: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
   error: '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
   pendiente: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/>',
+  descargar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  ley: '<path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6z"/>',
 };
-const ORDEN = { "VENCIDO": 0, "POR VENCER": 1, "VIGENTE": 2, "SIN VENCIMIENTO": 3 };
+let sesion = JSON.parse(sessionStorage.getItem("flotapp_sesion") || "null");
+let ultimoResumen = null;
 
 function el(tag, texto, clase) {
   const n = document.createElement(tag);
@@ -236,7 +532,6 @@ function el(tag, texto, clase) {
   if (clase) n.className = clase;
   return n;
 }
-
 function icono(nombre) {  // solo SVG fijos de este archivo, nunca datos de la API
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor");
@@ -244,16 +539,54 @@ function icono(nombre) {  // solo SVG fijos de este archivo, nunca datos de la A
   s.innerHTML = ICONOS[nombre];
   return s;
 }
+function boton(texto, clase, accion, nombreIcono) {
+  const b = el("button", null, "boton " + (clase || ""));
+  b.type = "button";
+  if (nombreIcono) b.appendChild(icono(nombreIcono));
+  if (texto) b.appendChild(document.createTextNode(texto));
+  b.onclick = accion;
+  return b;
+}
+function fecha(iso) { if (!iso) return "—"; const [a, m, d] = iso.split("-"); return `${d}-${m}-${a}`; }
+function plazo(dias) {
+  if (dias === null || dias === undefined) return "No vence";
+  if (dias === 0) return "Vence hoy";
+  const n = Math.abs(dias);
+  if (n > 365) { const a = Math.floor(n / 365); const t = `${a} ${a === 1 ? "año" : "años"}`; return dias > 0 ? `En más de ${t}` : `Hace más de ${t}`; }
+  return dias > 0 ? `En ${n} ${n === 1 ? "día" : "días"}` : `Hace ${n} ${n === 1 ? "día" : "días"}`;
+}
+function insignia(estado, texto) { return el("span", texto || NOMBRE_ESTADO[estado] || estado, "estado " + estado.replace(" ", "-")); }
+const esDueno = () => sesion && sesion.rol === "dueno";
+const km = (n) => n.toLocaleString("es-CL");
 
-async function api(ruta, opciones) {
+// ---------------------------------------------------------------- API
+async function api(ruta, opciones = {}) {
+  const cabeceras = { ...(opciones.headers || {}) };
+  if (sesion) cabeceras["Authorization"] = "Bearer " + sesion.token;
   try {
-    const r = await fetch("/api" + ruta, opciones);
-    let datos;
-    try { datos = await r.json(); } catch (e) { datos = { codigo: "respuesta_invalida", mensaje: "Respuesta no legible." }; }
+    const r = await fetch("/api" + ruta, { ...opciones, headers: cabeceras });
+    if (r.status === 401 && sesion && ruta !== "/sesiones") { cerrarSesionLocal("Tu sesión expiró. Vuelve a entrar."); }
+    if (opciones.crudo) return { estado: r.status, respuesta: r };
+    let datos = null;
+    if (r.status !== 204) {
+      try { datos = await r.json(); } catch (e) { datos = { codigo: "respuesta_invalida", mensaje: "Respuesta no legible." }; }
+    }
     return { estado: r.status, datos };
   } catch (e) {
     return { estado: 0, datos: { codigo: "sin_conexion", mensaje: "No se pudo conectar con el servicio." } };
   }
+}
+const json = (metodo, cuerpo) => ({ method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+
+async function descargar(ruta, nombrePorOmision) {
+  const { estado, respuesta } = await api(ruta, { crudo: true });
+  if (estado !== 200) { alert("No se pudo descargar el archivo."); return; }
+  const disp = respuesta.headers.get("Content-Disposition") || "";
+  const m = disp.match(/filename="?([^";]+)"?/);
+  const url = URL.createObjectURL(await respuesta.blob());
+  const a = el("a"); a.href = url; a.download = m ? m[1] : nombrePorOmision;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 function aviso(caja, tipo, titulo, detalle) {
@@ -262,123 +595,314 @@ function aviso(caja, tipo, titulo, detalle) {
   cuerpo.appendChild(el("div", titulo, "titulo"));
   if (detalle) cuerpo.appendChild(el("div", detalle, "detalle"));
   caja.replaceChildren(icono(tipo), cuerpo);
+  if (caja.id === "res-subir") {  // flota sobre la barra inferior: se puede cerrar
+    const x = el("button", "✕", "cerrar-aviso"); x.type = "button"; x.setAttribute("aria-label", "Cerrar aviso");
+    x.onclick = () => limpiar(caja); caja.appendChild(x);
+  }
   return cuerpo;
 }
+const limpiar = (caja) => { caja.className = "aviso"; caja.replaceChildren(); };
 
-function insignia(estado) { return el("span", estado, "insignia " + estado.replace(" ", "-")); }
+// ---------------------------------------------------------------- sesion
+function mostrarApp() {
+  $("pantalla-login").hidden = !!sesion;
+  $("app").hidden = !sesion;
+  if (!sesion) return;
+  $("pastilla-usuario").textContent = `${sesion.usuario} · ${sesion.rol === "dueno" ? "dueño" : "encargado"}`;
+  document.querySelectorAll(".solo-dueno").forEach((n) => (n.hidden = !esDueno()));
+  cargarTodo();
+}
+function cerrarSesionLocal(motivo) {
+  sesion = null;
+  sessionStorage.removeItem("flotapp_sesion");
+  mostrarApp();
+  if (motivo) aviso($("res-login"), "info", motivo);
+}
+$("form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await api("/sesiones", json("POST", { usuario: $("login-usuario").value, clave: $("login-clave").value }));
+  $("login-clave").value = "";
+  if (r.estado !== 200) return aviso($("res-login"), "error", "No se pudo entrar", r.datos.mensaje);
+  sesion = r.datos;
+  sessionStorage.setItem("flotapp_sesion", JSON.stringify(sesion));
+  limpiar($("res-login"));
+  mostrarApp();
+});
+$("salir").onclick = async () => { await api("/sesiones/actual", { method: "DELETE" }); cerrarSesionLocal(); };
 
-function fecha(iso) {
-  if (!iso) return "—";
-  const [a, m, d] = iso.split("-");
-  return `${d}-${m}-${a}`;
+// ---------------------------------------------------------------- pestanas
+function irA(pagina) {
+  document.querySelectorAll("#pestanas button").forEach((b) => b.classList.toggle("activa", b.dataset.p === pagina));
+  document.querySelectorAll("[data-pagina]").forEach((s) => (s.hidden = s.dataset.pagina !== pagina));
+  window.scrollTo({ top: 0 });
+  ({ revisar: cargarRevisar, avisos: cargarAvisos, admin: cargarAdmin }[pagina] || (() => {}))();
+}
+document.querySelectorAll("#pestanas button").forEach((b) => (b.onclick = () => irA(b.dataset.p)));
+document.querySelectorAll("[data-cerrar]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+
+async function cargarTodo() {
+  cargarSalud(); cargarResumen(); contarPendientes();
+}
+async function cargarSalud() {
+  const { estado, datos } = await api("/salud");
+  $("pastilla-salud").className = "pastilla " + (estado === 200 ? "ok" : "mal");
+  $("salud-texto").textContent = estado === 200 ? `En línea · modelo ${datos.modelo_activo}` : "Servicio no disponible";
+}
+async function contarPendientes() {
+  const [b, a, p] = await Promise.all([api("/borradores"), api("/aprobaciones"), api("/recordatorios/pendientes")]);
+  const n = (b.estado === 200 ? b.datos.length : 0) + (a.estado === 200 ? a.datos.length : 0);
+  $("n-revisar").textContent = n || ""; $("n-revisar").dataset.n = n;
+  const m = p.estado === 200 ? p.datos.avisos.length : 0;
+  $("n-avisos").textContent = m || ""; $("n-avisos").dataset.n = m;
 }
 
-function plazo(dias) {
-  if (dias === null || dias === undefined) return "No vence";
-  if (dias === 0) return "Vence hoy";
-  const n = Math.abs(dias);
-  if (n > 365) {
-    const anios = Math.floor(n / 365);
-    const txt = `${anios} ${anios === 1 ? "año" : "años"}`;
-    return dias > 0 ? `En más de ${txt}` : `Hace más de ${txt}`;
-  }
-  if (dias > 0) return `En ${dias} ${dias === 1 ? "día" : "días"}`;
-  return `Hace ${-dias} ${dias === -1 ? "día" : "días"}`;
-}
-
+// ---------------------------------------------------------------- flota
 function placa(patente) {
   const p = el("div", null, "placa");
   p.append(el("small", "CHILE"), el("b", patente.replace(/^([A-Z]{2,4})(\d+)$/, "$1·$2")));
   return p;
 }
-
-async function cargarSalud() {
-  const { estado, datos } = await api("/salud");
-  const ok = estado === 200;
-  $("salud").className = "salud " + (ok ? "ok" : "mal");
-  $("salud-texto").textContent = ok ? `En línea · modelo ${datos.modelo_activo}` : "Servicio no disponible";
+function celdaDocumento(d, alDescargar, etiqueta) {
+  const c = el("div", null, "dato");
+  c.append(el("span", etiqueta || d.tipo, "etq"), el("b", fecha(d.vencimiento)));
+  const pie = el("small"); pie.append(insignia(d.estado, plazo(d.dias)));
+  c.appendChild(pie);
+  if (d.tiene_archivo) {
+    const b = boton(null, "icono-solo descargar", () => alDescargar(d), "descargar");
+    b.title = "Descargar el original"; b.setAttribute("aria-label", "Descargar el original de " + d.tipo);
+    c.appendChild(b);
+  }
+  return c;
+}
+function bloqueMantencion(patente, m) {
+  const caja = el("div", null, "mantencion");
+  const datos = el("div", null, "datos dos");
+  if (!m) {
+    const c = el("div", null, "dato"); c.append(el("span", "mantención", "etq"), el("b", "Sin plan registrado"));
+    datos.appendChild(c);
+  } else {
+    const izq = el("div", null, "dato");
+    izq.append(el("span", "mantención", "etq"),
+      el("b", m.restante_km >= 0 ? `faltan ${km(m.restante_km)} km` : `pasada por ${km(-m.restante_km)} km`));
+    const pie = el("small"); pie.appendChild(insignia(m.estado)); izq.appendChild(pie);
+    const der = el("div", null, "dato");
+    der.append(el("span", "próxima", "etq"), el("b", `${km(m.proxima_km)} km`), el("small", `odómetro ${km(m.km_actual)} · cada ${km(m.cada_km)}`));
+    datos.append(izq, der);
+  }
+  caja.append(datos, boton(m ? "Actualizar km" : "Registrar", "secundario chico", () => abrirMantencion(patente, m)));
+  if (m) {
+    const barra = el("div", null, "barra-km " + m.estado.replace(" ", "-"));
+    const i = el("i"); i.style.width = Math.max(0, Math.min(100, ((m.km_actual - m.ultima_km) / m.cada_km) * 100)) + "%";
+    barra.appendChild(i); caja.appendChild(barra);
+  }
+  return caja;
+}
+function peorEstado(docs, m) {
+  const estados = docs.map((d) => d.estado).concat(m ? [m.estado] : []);
+  return estados.sort((a, b) => ORDEN[a] - ORDEN[b])[0];
+}
+function tarjetaVehiculo(p) {
+  const t = el("article", null, "vehiculo");
+  const cab = el("div", null, "vehiculo-cab");
+  const titulos = el("div", null, "titulos");
+  const n = p.documentos.length;
+  titulos.append(el("h3", p.patente, "titulo-grande"),
+    el("p", `${p.peor ? NOMBRE_ESTADO[p.peor] : "Sin documentos"} · ${n} ${n === 1 ? "documento" : "documentos"}`, "sub-grande"));
+  const acciones = el("div", null, "acciones");
+  const bf = boton(null, "redondo", () => abrirFechas(p.patente), "ley"); bf.title = "Fechas que fija la norma"; bf.setAttribute("aria-label", bf.title);
+  const bc = boton(null, "redondo", () => descargar(`/calendario.ics?patente=${p.patente}`, `flotapp_${p.patente}.ics`), "calendario");
+  bc.title = "Calendario de este vehículo"; bc.setAttribute("aria-label", bc.title);
+  acciones.append(bf, bc);
+  cab.append(titulos, acciones);
+  const escena = el("div", null, "escena"); escena.appendChild(placa(p.patente));
+  const hoja = el("div", null, "hoja");
+  if (n) {
+    const docs = el("div", null, "datos");
+    [...p.documentos].sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || (a.vencimiento || "").localeCompare(b.vencimiento || ""))
+      .forEach((d) => docs.appendChild(celdaDocumento(d, (x) => descargar(`/documentos/${p.patente}/archivo?tipo=${encodeURIComponent(x.tipo)}`, "documento"))));
+    hoja.append(el("span", "documentos", "etq etq-seccion"), docs);
+  }
+  hoja.append(el("span", "kilometraje", "etq etq-seccion"), bloqueMantencion(p.patente, p.mantencion));
+  t.append(cab, escena, hoja);
+  return t;
 }
 
 async function cargarResumen() {
   const { estado, datos } = await api("/resumen");
-  const flota = $("flota");
-  if (estado !== 200) {
-    flota.replaceChildren(el("div", datos.mensaje, "panel vacio"));
-    return;
-  }
+  if (estado !== 200) return;
+  ultimoResumen = datos;
   const t = datos.totales || {};
+  const venc = t["VENCIDO"] || 0, porv = t["POR VENCER"] || 0;
   $("k-vigente").textContent = t["VIGENTE"] || 0;
-  $("k-por-vencer").textContent = t["POR VENCER"] || 0;
-  $("k-vencido").textContent = t["VENCIDO"] || 0;
-  $("k-sin").textContent = t["SIN VENCIMIENTO"] || 0;
-  const n = datos.patentes.length;
-  $("contador").textContent = n ? `${n} ${n === 1 ? "vehículo" : "vehículos"}` : "";
-
+  $("k-por-vencer").textContent = porv;
+  $("k-vencido").textContent = venc;
+  $("k-titular").textContent = venc ? `${venc} ${venc === 1 ? "vencido" : "vencidos"}` : porv ? `${porv} por vencer` : "Todo al día";
+  $("k-sub").textContent = venc && porv ? `y ${porv} por vencer` : "en tu flota";
+  const n = datos.patentes.length, nc = datos.conductores.length;
+  $("contador-vehiculos").textContent = n || nc
+    ? [n ? `${n} ${n === 1 ? "vehículo" : "vehículos"}` : null, nc ? `${nc} ${nc === 1 ? "conductor" : "conductores"}` : null].filter(Boolean).join(" · ")
+    : "Sin documentos aún";
+  const flota = $("flota");
   if (!n) {
-    const v = el("div", null, "panel vacio");
-    const ic = el("div", null, "icono-grande");
-    ic.appendChild(icono("info"));
-    v.append(ic, el("h3", "Aún no hay vehículos"), el("div", "Sube el PDF de un documento y FLOTAPP registrará la patente y su vencimiento."));
+    const v = el("div", null, "vacio-grande");
+    v.append(el("div", "Aún no hay vehículos", "titulo-medio"), el("div", "Toca «Subir documento»: FLOTAPP lee el PDF o la foto y tú confirmas los datos."));
     flota.replaceChildren(v);
-    return;
+  } else {
+    // el resumen muestra solo lo que vence: el padron y otros documentos sin vencimiento no requieren seguimiento
+    flota.replaceChildren(...datos.patentes
+      .map((p) => ({ ...p, documentos: p.documentos.filter((d) => d.vencimiento) }))
+      .map((p) => ({ ...p, peor: peorEstado(p.documentos, p.mantencion) }))
+      .sort((a, b) => (ORDEN[a.peor] ?? 9) - (ORDEN[b.peor] ?? 9) || a.patente.localeCompare(b.patente))
+      .map(tarjetaVehiculo));
   }
+  $("bloque-conductores").hidden = !nc;
+  $("conductores").replaceChildren(...datos.conductores.map((c) => {
+    const d = c.documentos[0];
+    const card = el("article", null, "gris-card");
+    const arriba = el("div", null, "arriba");
+    arriba.append(el("b", fecha(d.vencimiento)), insignia(d.estado));
+    if (d.tiene_archivo) {
+      const b = boton(null, "icono-solo", () => descargar(`/conductores/${c.id}/archivo`, "licencia"), "descargar");
+      b.title = "Descargar la licencia"; b.setAttribute("aria-label", b.title); arriba.appendChild(b);
+    }
+    const persona = el("div", null, "persona");
+    persona.append(el("span", c.titular.split(" ").slice(0, 2).map((x) => x[0]).join("").toUpperCase(), "avatar"), el("span", c.titular));
+    card.append(arriba, el("p", `Licencia de conducir · ${plazo(d.dias).toLowerCase()}`), persona);
+    return card;
+  }));
+}
+$("btn-ics").onclick = () => descargar("/calendario.ics", "flotapp.ics");
 
-  const tarjetas = datos.patentes
-    .map((p) => ({ ...p, peor: Math.min(...p.documentos.map((d) => ORDEN[d.estado] ?? 9)) }))
-    .sort((a, b) => a.peor - b.peor || a.patente.localeCompare(b.patente))
-    .map((p) => {
-      const tarjeta = el("article", null, "panel vehiculo");
-      const cab = el("div", null, "vehiculo-cab");
-      const docs = p.documentos.length;
-      cab.append(placa(p.patente), el("span", `${docs} ${docs === 1 ? "documento" : "documentos"}`, "resumen-vehiculo"));
-      const peor = Object.keys(ORDEN).find((k) => ORDEN[k] === p.peor);
-      if (peor && peor !== "SIN VENCIMIENTO") { const s = insignia(peor); s.classList.add("peor"); cab.appendChild(s); }
-
-      const tabla = el("table");
-      const enc = el("tr");
-      ["Documento", "Vencimiento", "Estado", "Plazo"].forEach((x) => enc.appendChild(el("th", x)));
-      tabla.appendChild(enc);
-      [...p.documentos].sort((a, b) => (ORDEN[a.estado] ?? 9) - (ORDEN[b.estado] ?? 9)).forEach((d) => {
-        const f = el("tr");
-        const c = el("td");
-        c.appendChild(insignia(d.estado));
-        f.append(el("td", d.tipo, "doc"), el("td", fecha(d.vencimiento), "fecha"), c, el("td", plazo(d.dias), "plazo"));
-        tabla.appendChild(f);
-      });
-      tarjeta.append(cab, tabla);
-      return tarjeta;
-    });
-  flota.replaceChildren(...tarjetas);
+// ---------------------------------------------------------------- fechas legales
+async function abrirFechas(patente) {
+  const r = await api(`/vehiculos/${patente}/sugerencias`);
+  if (r.estado !== 200) return;
+  $("fec-patente").textContent = `Patente ${patente}`;
+  $("fec-tabla").replaceChildren(...r.datos.sugerencias.map((s) => {
+    const f = el("tr");
+    const nombre = el("td", s.tipo); nombre.appendChild(el("small", s.regla));
+    const reg = el("td", fecha(s.registrado), "fecha");
+    if (s.registrado && s.registrado.slice(5) !== s.vencimiento_sugerido.slice(5)) reg.style.color = "var(--ambar)";
+    f.append(nombre, el("td", fecha(s.vencimiento_sugerido), "fecha"), reg);
+    return f;
+  }));
+  $("fec-nota").textContent = r.datos.nota;
+  $("dlg-fechas").showModal();
 }
 
-function pedirAprobacion(caja, datos) {
-  const p = datos.datos.propuesta;
-  const cuerpo = aviso(caja, "pendiente", "Cambio de fecha pendiente de aprobación",
-    `${p.patente} · ${p.tipo}: el documento trae una fecha distinta a la registrada.`);
-  const cambio = el("div", null, "cambio");
-  cambio.append(el("span", fecha(p.vencimiento_actual), "antes"), el("span", "→"), el("span", fecha(p.vencimiento_nuevo), "despues"));
-  const acciones = el("div", null, "acciones");
-  const si = el("button", "Aprobar cambio", "boton");
-  const no = el("button", "Rechazar", "boton secundario");
-  const decidir = async (aprobar) => {
-    si.disabled = no.disabled = true;
-    const r = await api("/aprobaciones/" + datos.datos.aprobacion_id, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aprobar }),
-    });
-    if (r.estado !== 200) return aviso(caja, "error", "No se pudo registrar la decisión", r.datos.mensaje);
-    if (r.datos.aplicado) aviso(caja, "exito", "Cambio aprobado", `La nueva fecha de ${p.tipo} quedó registrada.`);
-    else aviso(caja, "info", "Cambio rechazado", "Se mantiene la fecha anterior.");
-    cargarResumen();
-  };
-  si.onclick = () => decidir(true);
-  no.onclick = () => decidir(false);
-  acciones.append(si, no);
-  cuerpo.append(cambio, acciones);
+// ---------------------------------------------------------------- mantencion
+let mantencionPatente = null;
+function abrirMantencion(patente, m) {
+  mantencionPatente = patente;
+  $("man-patente").textContent = `Patente ${patente}`;
+  $("man-actual").value = m ? m.km_actual : "";
+  $("man-ultima").value = m ? m.ultima_km : "";
+  $("man-cada").value = m ? m.cada_km : 10000;
+  limpiar($("man-resultado"));
+  $("dlg-mantencion").showModal();
 }
+$("form-mantencion").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await api(`/vehiculos/${mantencionPatente}/mantencion`, json("PUT", {
+    km_actual: Number($("man-actual").value), ultima_km: Number($("man-ultima").value), cada_km: Number($("man-cada").value) }));
+  if (r.estado !== 200) return aviso($("man-resultado"), "error", "No se pudo guardar", r.datos.mensaje);
+  $("dlg-mantencion").close();
+  cargarResumen(); contarPendientes();
+});
+
+// ---------------------------------------------------------------- subir y revisar
+$("rev-tipo").replaceChildren(...TIPOS.map((t) => { const o = el("option", t); o.value = t; return o; }));
+let borradorActual = null;
+function ajustarCamposRevision() {
+  const lic = $("rev-tipo").value === LICENCIA;
+  $("rev-campo-patente").hidden = lic;
+  $("rev-campo-titular").hidden = !lic;
+  $("rev-vencimiento").disabled = $("rev-sin").checked;
+}
+$("rev-tipo").onchange = ajustarCamposRevision;
+$("rev-sin").onchange = ajustarCamposRevision;
+
+function abrirRevision(b) {
+  borradorActual = b;
+  $("rev-archivo").textContent = b.archivo ? b.archivo : "corrige lo que haga falta antes de guardar";
+  $("rev-tipo").value = b.tipo;
+  $("rev-patente").value = b.patente || "";
+  $("rev-titular").value = b.titular || "";
+  $("rev-vencimiento").value = b.vencimiento || "";
+  $("rev-sin").checked = !b.vencimiento;
+  const adv = $("rev-advertencias");
+  adv.replaceChildren();
+  (b.advertencias || []).forEach((t) => { const c = el("div"); aviso(c, "pendiente", "Revisa la fecha", t); adv.appendChild(c); });
+  limpiar($("rev-resultado"));
+  $("rev-confirmar").disabled = false;
+  ajustarCamposRevision();
+  $("dlg-revisar").showModal();
+}
+
+function correcciones() {
+  const b = borradorActual, c = {};
+  const tipo = $("rev-tipo").value;
+  if (tipo !== b.tipo) c.tipo = tipo;
+  if (tipo === LICENCIA) { const t = $("rev-titular").value.trim(); if (t !== (b.titular || "")) c.titular = t; }
+  else { const p = $("rev-patente").value.trim().toUpperCase(); if (p !== (b.patente || "")) c.patente = p; }
+  if ($("rev-sin").checked) { if (b.vencimiento) c.sin_vencimiento = true; }
+  else if ($("rev-vencimiento").value && $("rev-vencimiento").value !== b.vencimiento) c.vencimiento = $("rev-vencimiento").value;
+  return c;
+}
+
+$("form-revisar").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("rev-confirmar").disabled = true;
+  const r = await api(`/borradores/${borradorActual.borrador_id}/confirmar`, json("POST", correcciones()));
+  $("rev-confirmar").disabled = false;
+  if (r.estado === 201) {
+    $("dlg-revisar").close();
+    const d = r.datos;
+    aviso($("res-subir"), "exito", "Documento guardado", `${d.patente || d.titular} · ${d.tipo} · ${d.vencimiento ? "vence el " + fecha(d.vencimiento) : "sin vencimiento"}`);
+  } else if (r.estado === 409) {
+    $("dlg-revisar").close();
+    mostrarAprobacion($("res-subir"), { id: r.datos.datos.aprobacion_id, propuesta: r.datos.datos.propuesta });
+  } else {
+    return aviso($("rev-resultado"), "error", "No se pudo guardar", r.datos.mensaje);
+  }
+  cargarTodo();
+  if (siguienteEnCola()) return;
+  if (!$("pestanas").querySelector('[data-p="revisar"]').classList.contains("activa")) return;
+  cargarRevisar();
+});
+$("rev-descartar").onclick = async () => {
+  if (!confirm("¿Descartar este documento? No se guardará nada.")) return;
+  await api(`/borradores/${borradorActual.borrador_id}`, { method: "DELETE" });
+  $("dlg-revisar").close();
+  aviso($("res-subir"), "info", "Documento descartado");
+  contarPendientes(); cargarRevisar();
+  siguienteEnCola();
+};
+
+// Revisar uno por uno (tras una subida en masa): al confirmar o descartar se abre el siguiente borrador.
+// Cada documento se sigue revisando y confirmando por separado: nada se guarda sin la revisión de la persona.
+let colaRevision = [];
+function siguienteEnCola() {
+  const b = colaRevision.shift();
+  if (!b) return false;
+  abrirRevision(b);
+  $("rev-archivo").textContent = `${b.archivo} · quedan ${colaRevision.length} después de este`;
+  return true;
+}
+async function revisarTodo() {
+  const r = await api("/borradores");
+  if (r.estado !== 200 || !r.datos.length) return;
+  colaRevision = ordenarPorVehiculo(r.datos);
+  siguienteEnCola();
+}
+$("btn-revisar-todo").onclick = revisarTodo;
+$("dlg-revisar").addEventListener("cancel", () => (colaRevision = []));
+$("dlg-revisar").querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => (colaRevision = [])));
+const claveVehiculo = (x) => x.patente || `Conductor: ${x.titular}`;
+const ordenarPorVehiculo = (lista) => [...lista].sort((a, b) => claveVehiculo(a).localeCompare(claveVehiculo(b)));
 
 async function subir(archivo) {
-  const caja = $("res-subir");
-  const zona = $("zona");
+  const caja = $("res-subir"), zona = $("zona");
   if (!archivo) return;
   zona.classList.add("ocupada");
   aviso(caja, "info", "Leyendo el documento…", archivo.name);
@@ -386,59 +910,233 @@ async function subir(archivo) {
   datos.append("archivo", archivo);
   const r = await api("/documentos", { method: "POST", body: datos });
   zona.classList.remove("ocupada");
-  $("archivo").value = "";
-  if (r.estado === 201 || r.estado === 200) {
-    const d = r.datos;
-    const titulo = d.estado_registro === "ya_registrado" ? "Este documento ya estaba registrado" : "Documento registrado";
-    aviso(caja, "exito", titulo, `${d.patente} · ${d.tipo} · ${d.vencimiento ? "vence el " + fecha(d.vencimiento) : "sin vencimiento"}`);
-    cargarResumen();
-  } else if (r.estado === 409) {
-    pedirAprobacion(caja, r.datos);
-  } else {
-    aviso(caja, "error", "No se pudo registrar el documento", r.datos.mensaje);
+  $("archivo").value = ""; $("camara").value = "";
+  if (r.estado === 202) { limpiar(caja); abrirRevision({ ...r.datos, archivo: archivo.name }); contarPendientes(); }
+  else if (r.estado === 200) aviso(caja, "info", "Este documento ya estaba registrado", `${r.datos.patente || r.datos.titular} · ${r.datos.tipo}`);
+  else aviso(caja, "error", "No se pudo leer el documento", r.datos.mensaje);
+}
+// Subida en masa: el servidor lee cada archivo, detecta su patente (o el titular de la licencia) y deja un
+// borrador por documento. Se envía en tandas de hasta 20 para mostrar el avance.
+const TANDA = 20;
+async function subirVarios(archivos) {
+  const caja = $("res-subir"), zona = $("zona");
+  const lista = [...archivos];
+  if (lista.length === 1) return subir(lista[0]);
+  if (!lista.length) return;
+  zona.classList.add("ocupada");
+  const total = { leidos: 0, con_error: 0, grupos: {}, errores: [], ya: 0 };
+  for (let i = 0; i < lista.length; i += TANDA) {
+    const tanda = lista.slice(i, i + TANDA);
+    aviso(caja, "info", `Leyendo ${lista.length} documentos…`,
+      `${i + 1}–${i + tanda.length} de ${lista.length}. Cada uno se asigna a su vehículo.`);
+    const datos = new FormData();
+    tanda.forEach((a) => datos.append("archivos", a));
+    const r = await api("/documentos/lote", { method: "POST", body: datos });
+    if (r.estado !== 200) {
+      tanda.forEach((a) => total.errores.push([a.name, r.datos.mensaje || "No se pudo subir."]));
+      total.con_error += tanda.length;
+      continue;
+    }
+    total.leidos += r.datos.leidos; total.con_error += r.datos.con_error;
+    r.datos.resultados.forEach((x) => {
+      if (x.error) return total.errores.push([x.archivo, x.error.mensaje]);
+      if (x.lectura.estado_registro === "ya_registrado") total.ya++;
+      (total.grupos[claveVehiculo(x.lectura)] ||= []).push(x.lectura.tipo + (x.lectura.estado_registro === "ya_registrado" ? " (ya estaba)" : ""));
+    });
   }
+  zona.classList.remove("ocupada");
+  $("archivo").value = "";
+  const tipo = total.con_error ? (total.leidos ? "pendiente" : "error") : "exito";
+  const cuerpo = aviso(caja, tipo, `${total.leidos} de ${lista.length} documentos leídos`,
+    total.leidos - total.ya ? "Quedaron en «Por revisar», agrupados por vehículo. Revísalos antes de guardarlos." : null);
+  const detalle = el("div", null, "lote");
+  Object.keys(total.grupos).sort().forEach((k) => {
+    const f = el("div", null, "fila"); f.append(el("b", k + " "), el("span", total.grupos[k].join(", "))); detalle.appendChild(f);
+  });
+  total.errores.forEach(([n, m]) => detalle.appendChild(el("div", `✕ ${n}: ${m}`, "fila mal")));
+  cuerpo.appendChild(detalle);
+  if (total.leidos - total.ya) {
+    const acciones = el("div", null, "acciones");
+    acciones.appendChild(boton("Revisar uno por uno", "chico", () => { limpiar(caja); irA("revisar"); revisarTodo(); }));
+    cuerpo.appendChild(acciones);
+  }
+  contarPendientes();
+  if ($("pestanas").querySelector('[data-p="revisar"]').classList.contains("activa")) cargarRevisar();
+}
+$("archivo").addEventListener("change", (e) => subirVarios(e.target.files));
+$("camara").addEventListener("change", (e) => subir(e.target.files[0]));
+$("btn-camara").onclick = () => $("camara").click();
+// arrastrar un archivo a cualquier parte de la pagina lo sube (el boton negro se resalta)
+const zona = $("zona");
+["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { if (!sesion) return; e.preventDefault(); zona.classList.add("encima"); }));
+["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
+document.addEventListener("drop", (e) => { if (sesion && e.dataTransfer.files.length) subirVarios(e.dataTransfer.files); });
+
+// ---------------------------------------------------------------- aprobaciones
+function mostrarAprobacion(caja, a, alDecidir) {
+  const p = a.propuesta;
+  const cuerpo = aviso(caja, "pendiente", `${p.patente} · ${p.tipo}`, "El documento trae una fecha distinta a la registrada.");
+  const cambio = el("div", null, "cambio");
+  cambio.append(el("span", fecha(p.vencimiento_actual), "antes"), el("span", "→"), el("span", fecha(p.vencimiento_nuevo), "despues"));
+  cuerpo.appendChild(cambio);
+  if (!esDueno()) { cuerpo.appendChild(el("div", "Quedó en «Por revisar» para que el dueño lo apruebe.", "detalle")); return; }
+  const si = boton("Aprobar cambio", "chico", null), no = boton("Rechazar", "secundario chico", null);
+  const decidir = async (aprobar) => {
+    si.disabled = no.disabled = true;
+    const r = await api("/aprobaciones/" + a.id, json("POST", { aprobar }));
+    if (r.estado !== 200) return aviso(caja, "error", "No se pudo registrar la decisión", r.datos.mensaje);
+    if (r.datos.aplicado) aviso(caja, "exito", "Cambio aprobado", `La nueva fecha de ${p.tipo} quedó registrada.`);
+    else aviso(caja, "info", "Cambio rechazado", "Se mantiene la fecha anterior.");
+    cargarTodo(); if (alDecidir) alDecidir();
+  };
+  si.onclick = () => decidir(true); no.onclick = () => decidir(false);
+  const acciones = el("div", null, "acciones"); acciones.append(si, no);
+  cuerpo.appendChild(acciones);
 }
 
-$("archivo").addEventListener("change", (e) => subir(e.target.files[0]));
-const zona = $("zona");
-["dragenter", "dragover"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.add("encima"); }));
-["dragleave", "drop"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
-zona.addEventListener("drop", (e) => subir(e.dataTransfer.files[0]));
+async function cargarRevisar() {
+  const [b, a] = await Promise.all([api("/borradores"), api("/aprobaciones")]);
+  const lb = $("lista-borradores");
+  $("btn-revisar-todo").hidden = !(b.estado === 200 && b.datos.length > 1);
+  if (b.estado === 200 && b.datos.length) {
+    const filas = [];
+    let anterior = null;
+    ordenarPorVehiculo(b.datos).forEach((x) => {
+      const clave = claveVehiculo(x);
+      if (clave !== anterior) {
+        const g = el("li", null, "grupo");
+        g.appendChild(el("b", clave));
+        filas.push(g); anterior = clave;
+      }
+      const li = el("li"), p = el("div", null, "principal");
+      p.append(el("b", x.tipo), el("small", `vence ${fecha(x.vencimiento)} · ${x.archivo} · leído ${x.creado.replace("T", " ")}`));
+      if (x.advertencias.length) p.appendChild(el("small", "⚠ " + x.advertencias[0]));
+      li.append(p, boton("Revisar", "chico", () => { colaRevision = []; abrirRevision(x); }));
+      filas.push(li);
+    });
+    lb.replaceChildren(...filas);
+  } else lb.replaceChildren(el("li", "No hay documentos pendientes de revisar.", "vacio"));
+  const la = $("lista-aprobaciones");
+  if (a.estado === 200 && a.datos.length) {
+    la.replaceChildren(...a.datos.map((x) => {
+      const li = el("li"), c = el("div", null, "principal"); c.style.width = "100%";
+      li.appendChild(c); mostrarAprobacion(c, x, cargarRevisar);
+      c.style.margin = "0"; c.style.padding = "0"; c.style.background = "transparent";
+      return li;
+    }));
+  } else la.replaceChildren(el("li", "No hay cambios de fecha esperando aprobación.", "vacio"));
+  contarPendientes();
+}
 
+// ---------------------------------------------------------------- recordatorios
+async function cargarAvisos() {
+  const [p, b] = await Promise.all([api("/recordatorios/pendientes"), api("/recordatorios/bandeja")]);
+  if (p.estado === 200) {
+    const correo = p.datos.canal === "correo";
+    $("canal-avisos").textContent = correo ? "se enviarán por correo" : "correo no configurado: irán a la bandeja";
+    $("bloque-bandeja").hidden = correo;
+    $("lista-pendientes").replaceChildren(...(p.datos.avisos.length ? p.datos.avisos.map((t) => {
+      const li = el("li"), c = el("div", null, "principal");
+      const venc = t.startsWith("VENCIDO") || t.startsWith("VENCE HOY");
+      c.appendChild(insignia(venc ? "VENCIDO" : t.startsWith("Resumen") ? "SIN VENCIMIENTO" : "POR VENCER", t));
+      c.firstChild.style.whiteSpace = "normal"; c.firstChild.style.fontSize = "14.5px";
+      li.appendChild(c); return li;
+    }) : [el("li", "Nada pendiente: todos los avisos de hoy ya se enviaron.", "vacio")]));
+    $("btn-enviar").disabled = !p.datos.avisos.length;
+  }
+  if (b.estado === 200) {
+    $("lista-bandeja").replaceChildren(...(b.datos.length ? b.datos.map((x) => {
+      const li = el("li"), c = el("div", null, "principal");
+      c.appendChild(el("small", x.fecha.replace("T", " ")));
+      x.avisos.forEach((t) => c.appendChild(el("div", t)));
+      li.appendChild(c); return li;
+    }) : [el("li", "Todavía no se han enviado avisos.", "vacio")]));
+  }
+}
+$("btn-enviar").onclick = async () => {
+  const r = await api("/recordatorios/ejecutar", { method: "POST" });
+  if (r.estado !== 200) aviso($("res-avisos"), "error", "No se pudieron enviar", r.datos.mensaje);
+  else aviso($("res-avisos"), "exito", `${r.datos.enviados} avisos enviados`, r.datos.canal === "correo" ? "Revisa tu correo." : "Quedaron en la bandeja.");
+  cargarAvisos(); contarPendientes();
+};
+
+// ---------------------------------------------------------------- calidad de lectura
+async function cargarMetricas() {
+  const m = await api("/metricas/lectura");
+  if (m.estado !== 200) return;
+  const d = m.datos;
+  const pct = d.tasa_acierto === null ? "—" : Math.round(d.tasa_acierto * 100) + " %";
+  const celdas = [["sin corrección", pct, "de los confirmados"], ["leídos", d.leidos, "por el modelo"],
+    ["confirmados", d.confirmados, `${d.con_correccion} con corrección`], ["descartados", d.descartados, "no se guardaron"]];
+  const g = el("div", null, "datos general");
+  celdas.forEach(([e, v, s]) => { const c = el("div", null, "dato"); c.append(el("span", e, "etq"), el("b", String(v)), el("small", s)); g.appendChild(c); });
+  const campos = Object.entries(d.correcciones_por_campo).map(([k, v]) => `${k} (${v})`).join(", ");
+  $("metricas").replaceChildren(g, el("p", campos ? `Campos corregidos: ${campos}.` : "Ninguna lectura necesitó corrección.", "nota"));
+}
+
+// ---------------------------------------------------------------- administracion
+const ACCIONES = { documento_leido: "leyó un documento", documento_registrado: "registró un documento", licencia_registrada: "registró una licencia",
+  cambio_pausado: "propuso cambiar una fecha", cambio_aprobado: "aprobó un cambio de fecha", cambio_rechazado: "rechazó un cambio de fecha",
+  borrador_descartado: "descartó un documento", mantencion_actualizada: "actualizó una mantención", usuario_creado: "creó un usuario",
+  recordatorios_enviados: "envió recordatorios", lote_subido: "subió documentos en masa" };
+async function cargarAdmin() {
+  cargarMetricas();
+  const [h, u] = await Promise.all([api("/historial?limite=100"), api("/usuarios")]);
+  if (h.estado === 200) {
+    $("historial").replaceChildren(...h.datos.map((x) => {
+      const f = el("tr"), acc = el("td", ACCIONES[x.accion] || x.accion);
+      const det = Object.entries(x.detalle).filter(([k]) => !["borrador", "aprobacion"].includes(k)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`).join(" · ");
+      if (det) acc.appendChild(el("small", det));
+      f.append(el("td", x.fecha.replace("T", " "), "num"), Object.assign(el("td", x.usuario), { style: "white-space:nowrap" }), acc);
+      return f;
+    }));
+  }
+  if (u.estado === 200) {
+    $("lista-usuarios").replaceChildren(...u.datos.map((x) => {
+      const card = el("div", null, "gris-card"); card.style.background = "var(--hoja)";
+      const persona = el("div", null, "persona"); persona.style.marginTop = "0";
+      const info = el("div"); info.append(el("b", x.usuario), el("p", x.rol === "dueno" ? "Dueño" : "Encargado"));
+      persona.append(el("span", x.usuario.slice(0, 2).toUpperCase(), "avatar"), info);
+      card.appendChild(persona); return card;
+    }));
+  }
+}
+$("form-usuario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await api("/usuarios", json("POST", { usuario: $("nu-usuario").value.trim().toLowerCase(), clave: $("nu-clave").value, rol: $("nu-rol").value }));
+  $("nu-clave").value = "";
+  if (r.estado !== 201) return aviso($("res-usuario"), "error", "No se pudo crear", r.datos.mensaje);
+  aviso($("res-usuario"), "exito", `Usuario ${r.datos.usuario} creado`);
+  $("nu-usuario").value = "";
+  cargarAdmin();
+});
+
+// ---------------------------------------------------------------- asistente
 async function preguntar(texto) {
   const conv = $("conversacion");
   conv.appendChild(el("div", texto, "burbuja yo"));
   const espera = el("div", "Buscando en los documentos…", "burbuja app cargando");
-  conv.appendChild(espera);
-  conv.scrollTop = conv.scrollHeight;
-  const r = await api("/consultas", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pregunta: texto }),
-  });
+  conv.appendChild(espera); conv.scrollTop = conv.scrollHeight;
+  const r = await api("/consultas", json("POST", { pregunta: texto }));
   const b = el("div", r.estado === 200 ? r.datos.respuesta : r.datos.mensaje, "burbuja app" + (r.estado === 200 ? "" : " error"));
   if (r.estado === 200 && r.datos.fuentes.length) {
     const f = el("div", null, "fuentes");
-    r.datos.fuentes.forEach((x) => f.appendChild(el("span", x, "fuente")));
+    r.datos.fuentes.forEach((x) => f.appendChild(el("span", x === "mi_flota.md" ? "Tu flota (datos registrados)" : x, "fuente")));
     b.appendChild(f);
   }
-  espera.replaceWith(b);
-  conv.scrollTop = conv.scrollHeight;
+  espera.replaceWith(b); conv.scrollTop = conv.scrollHeight;
 }
-
 $("form-preguntar").addEventListener("submit", (e) => {
   e.preventDefault();
   const texto = $("pregunta").value.trim();
   if (!texto) return;
-  $("pregunta").value = "";
-  $("sugerencias")?.remove();
+  $("pregunta").value = ""; $("sugerencias")?.remove();
   preguntar(texto);
 });
-document.querySelectorAll(".sugerencia").forEach((b) => b.addEventListener("click", () => {
-  $("sugerencias")?.remove();
-  preguntar(b.textContent);
-}));
+document.querySelectorAll(".sugerencia").forEach((b) => b.addEventListener("click", () => { $("sugerencias")?.remove(); preguntar(b.textContent); }));
 
-cargarSalud();
-cargarResumen();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+mostrarApp();
 </script>
 </body>
 </html>

@@ -58,10 +58,16 @@ def enviar_peticion(url, body, timeout=30, headers=None):
 
 #funcion procesa y extrae dato 
 def extraer_texto(datos):
-    try: 
-      return datos["candidates"][0]["content"]["parts"][0]["text"]
+    """Une todas las partes de texto del primer candidato (Gemini puede partir la respuesta en varias);
+    omite las partes de razonamiento interno (thought)."""
+    try:
+        partes = datos["candidates"][0]["content"]["parts"]
     except (KeyError, IndexError):
         raise RuntimeError("La respuesta no recibe el texto generado en el lugar definido.")
+    texto = "".join(p["text"] for p in partes if "text" in p and not p.get("thought"))
+    if not texto:
+        raise RuntimeError("La respuesta no recibe el texto generado en el lugar definido.")
+    return texto
     
 def obtener_dato_prueba(pregunta):
     url, body = armar_peticion(pregunta)

@@ -13,6 +13,7 @@ SEG = "tests/test_seguridad.py::"
 RAG = "tests/test_rag.py::"
 G2 = "tests/test_gate2.py::"
 MINI = "tests/test_miniapp.py::"
+FUN = "tests/test_funciones.py::"
 
 RIESGOS = [
     {
@@ -20,28 +21,33 @@ RIESGOS = [
         "riesgo": "El modelo lee mal una fecha y se reemplaza una fecha correcta ya registrada "
                   "(el vehiculo circula con un documento vencido sin alerta)",
         "probabilidad": 2, "impacto": 4,
-        "mitigacion": "Fecha ISO validada; un cambio de fecha responde 409 y queda en pausa (LangGraph + SQLite) "
-                      "hasta que una persona aprueba en /aprobaciones/{id}; rechazar mantiene la fecha",
-        "evidencia": [API + "test_cambio_de_fecha_pausa_y_se_aplica_solo_al_aprobar",
+        "mitigacion": "Nada se registra sin que una persona revise lo leido (borrador 202 -> confirmar); la "
+                      "fecha se compara con el calendario legal y se advierte si no calza; un cambio de fecha "
+                      "queda en pausa (409, LangGraph + SQLite) hasta que el DUENO lo aprueba",
+        "evidencia": [API + "test_pdf_nuevo_queda_en_borrador_y_se_registra_al_confirmar",
+                      FUN + "test_la_correccion_humana_es_lo_que_se_guarda_y_cuenta_en_las_metricas",
+                      FUN + "test_advertencia_cuando_la_fecha_no_calza_con_el_calendario_legal",
+                      API + "test_cambio_de_fecha_pausa_y_se_aplica_solo_al_aprobar",
                       API + "test_rechazo_humano_mantiene_la_fecha",
-                      MINI + "test_interpretar_fecha_invalida",
                       RAG + "test_pausa_sobrevive_a_reiniciar_el_proceso"],
         "estado": "mitigado",
-        "residual": "MEDIO", "limitacion": "LIM-05",
-        "motivo_residual": "El PRIMER registro de un documento no pide aprobacion: una fecha mal leida entra "
-                           "sin revision (la persona la ve en el resumen)",
+        "residual": "BAJO", "limitacion": "LIM-05",
+        "motivo_residual": "Quien revisa puede confirmar sin mirar (complacencia); la tasa de correccion en "
+                           "/metricas/lectura permite detectarlo",
     },
     {
         "id": "R-02",
         "riesgo": "El modelo inventa una patente ante un PDF ilegible y se crea un vehiculo falso",
         "probabilidad": 2, "impacto": 3,
         "mitigacion": "La patente extraida debe cumplir el formato chileno; si no, 422 documento_ilegible "
-                      "(hallazgo I-11 en modo real: Gemini devolvio 'NULL' y se registraba)",
+                      "(hallazgo I-11 en modo real: Gemini devolvio 'NULL' y se registraba). Ademas la persona "
+                      "ve y corrige la patente antes de guardar",
         "evidencia": [API + "test_patente_inventada_por_el_modelo_no_se_registra",
-                      MINI + "test_patente_invalida"],
+                      MINI + "test_patente_invalida",
+                      FUN + "test_confirmar_con_patente_invalida_o_licencia_sin_titular_es_422"],
         "estado": "mitigado",
-        "residual": "MEDIO", "limitacion": "LIM-05",
-        "motivo_residual": "Una patente inventada CON formato valido no se distingue de una real",
+        "residual": "BAJO", "limitacion": "LIM-05",
+        "motivo_residual": "Una patente inventada con formato valido solo la detecta la persona que revisa",
     },
     {
         "id": "R-03",
@@ -88,11 +94,12 @@ RIESGOS = [
         "id": "R-06",
         "riesgo": "Filtracion de GEMINI_API_KEY (repo, imagen, URL o logs)",
         "probabilidad": 1, "impacto": 3,
-        "mitigacion": ".env ignorado por git y por .dockerignore; llave solo por entorno y en header; "
-                      "buscar_secretos.py bloquea la entrega; sin llave el modo real responde 503",
+        "mitigacion": ".env ignorado por git y por .dockerignore; llaves (Gemini, clave del correo, clave del dueno) solo "
+                      "por entorno; buscar_secretos.py bloquea la entrega; sin llave el modo real responde 503",
         "evidencia": [SEG + "test_R06_repo_sin_secretos_y_env_ignorado",
                       SEG + "test_R06_buscador_detecta_una_llave_plantada",
-                      API + "test_modelo_real_sin_llave_responde_503"],
+                      API + "test_modelo_real_sin_llave_responde_503",
+                      SEG + "test_A12_la_clave_del_correo_no_sale_en_logs_ni_errores"],
         "estado": "mitigado",
         "residual": "BAJO", "limitacion": None,
         "motivo_residual": "Depende de que nadie copie la llave a mano en un archivo versionado (el buscador lo detecta)",
@@ -116,14 +123,16 @@ RIESGOS = [
         "id": "R-08",
         "riesgo": "Archivo malicioso o enorme: no-PDF, ruta en el nombre, tamano excesivo",
         "probabilidad": 2, "impacto": 2,
-        "mitigacion": "Limite 10 MB (413), firma %PDF (422), nombre reducido a basename, errores con formato comun",
+        "mitigacion": "Limite 10 MB (413), firma PDF/JPG/PNG que debe calzar con la extension (422), original "
+                      "guardado con su sha256 como nombre (nunca el nombre del usuario), errores con formato comun",
         "evidencia": [API + "test_pdf_demasiado_grande_responde_413",
+                      FUN + "test_png_con_extension_pdf_se_rechaza",
                       SEG + "test_A06_nombre_de_archivo_con_ruta_no_escapa_de_la_carpeta",
                       API + "test_cuerpo_con_bytes_invalidos_usa_el_formato_comun",
                       MINI + "test_leer_pdf_rechaza_no_pdf"],
         "estado": "mitigado",
         "residual": "BAJO", "limitacion": None,
-        "motivo_residual": "El PDF se envia al modelo tal cual; no se analiza su contenido activo",
+        "motivo_residual": "El archivo se envia al modelo tal cual; no se analiza su contenido activo",
     },
     {
         "id": "R-09",
@@ -149,6 +158,64 @@ RIESGOS = [
         "residual": "BAJO", "limitacion": "LIM-04",
         "motivo_residual": "Afecta solo al modo simulado; la respuesta cita su fuente pero puede no "
                            "responder lo preguntado (PASO-6 de la demo)",
+    },
+    {
+        "id": "R-11",
+        "riesgo": "Acceso no autorizado a la flota (sin sesion, token robado o clave adivinada)",
+        "probabilidad": 2, "impacto": 3,
+        "mitigacion": "Todo salvo /salud exige sesion (Bearer); claves PBKDF2 con sal; tokens aleatorios guardados "
+                      "solo como huella; 5 fallos bloquean el usuario (429); cerrar sesion invalida el token",
+        "evidencia": [SEG + "test_A08_fuerza_bruta_bloquea_el_usuario",
+                      SEG + "test_A09_claves_y_tokens_nunca_quedan_en_claro",
+                      SEG + "test_A11_cerrar_sesion_invalida_el_token",
+                      API + "test_caso"],
+        "estado": "mitigado",
+        "residual": "MEDIO", "limitacion": "LIM-07",
+        "motivo_residual": "Sin HTTPS propio: en una red compartida el token viaja en claro; no exponer a internet "
+                           "sin un proxy con TLS",
+    },
+    {
+        "id": "R-12",
+        "riesgo": "Un encargado se da permisos de dueno o aprueba sus propios cambios de fecha",
+        "probabilidad": 2, "impacto": 3,
+        "mitigacion": "Roles verificados en el servidor en cada ruta: aprobar, enviar avisos, crear usuarios y ver "
+                      "historial son solo del dueno (403); cada accion queda en el historial con su usuario",
+        "evidencia": [SEG + "test_A10_el_encargado_no_puede_crear_usuarios_ni_subirse_de_rol",
+                      API + "test_solo_el_dueno_decide_un_cambio_de_fecha",
+                      FUN + "test_historial_registra_quien_hizo_cada_cambio"],
+        "estado": "mitigado",
+        "residual": "BAJO", "limitacion": None,
+        "motivo_residual": "Un dueno puede aprobar sus propios cambios (no hay doble firma)",
+    },
+    {
+        "id": "R-13",
+        "riesgo": "Un recordatorio no llega (el servidor de correo lo rechaza, cae en spam o el proceso se detiene) y un documento vence",
+        "probabilidad": 2, "impacto": 3,
+        "mitigacion": "Un aviso que falla no se marca como enviado y se reintenta; los umbrales se calculan cada vez "
+                      "(si el proceso estuvo detenido, al volver manda el que corresponde); la interfaz muestra "
+                      "los pendientes y el estado de la flota sin depender del canal",
+        "evidencia": [SEG + "test_A12_la_clave_del_correo_no_sale_en_logs_ni_errores",
+                      FUN + "test_cada_aviso_se_envia_una_sola_vez_a_la_bandeja",
+                      FUN + "test_umbrales_de_aviso",
+                      FUN + "test_el_proceso_programado_corre_una_vez_sin_sesion"],
+        "estado": "mitigado parcialmente",
+        "residual": "MEDIO", "limitacion": "LIM-11",
+        "motivo_residual": "Si el contenedor de recordatorios se detiene, nadie recibe un aviso de que no hay avisos",
+    },
+    {
+        "id": "R-14",
+        "riesgo": "Datos de la flota o de conductores salen a un tercero (correo, Gemini) o quedan expuestos en el volumen",
+        "probabilidad": 2, "impacto": 2,
+        "mitigacion": "El correo solo lleva patente (o nombre del titular), tipo y fecha, va cifrado al servidor (STARTTLS/SSL); de una licencia solo se guarda el "
+                      "nombre (nunca el RUT); originales accesibles solo con sesion; al asistente solo se le "
+                      "envia el resumen de la flota cuando la pregunta es sobre ella, nunca en preguntas generales",
+        "evidencia": [FUN + "test_los_avisos_llegan_en_un_solo_correo",
+                      FUN + "test_una_pregunta_general_no_mezcla_datos_de_la_flota",
+                      FUN + "test_licencia_se_registra_por_titular_y_se_renueva",
+                      SEG + "test_A06_nombre_de_archivo_con_ruta_no_escapa_de_la_carpeta"],
+        "estado": "aceptado con control",
+        "residual": "MEDIO", "limitacion": "LIM-10",
+        "motivo_residual": "Los originales (que si traen RUT y foto) se guardan sin cifrar en el volumen",
     },
 ]
 

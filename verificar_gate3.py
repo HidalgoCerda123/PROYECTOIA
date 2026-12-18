@@ -23,7 +23,9 @@ PALABRAS_POR_MINUTO = 130
 ENTREGABLES = ["servicio/main.py", "interfaz/index.html", "interfaz/servidor.py", "Dockerfile", "compose.yaml",
                ".env.example", "README.md", "docs/ficha.md", "docs/decisiones.md", "docs/limitaciones.md",
                "docs/matriz_pruebas.md", "docs/matriz_riesgos.md", "docs/registro_pruebas.md",
-               "docs/demo_respaldo.md", "docs/defensa.md", "ensayo_demo.py", "rubrica_gate3.py"]
+               "docs/demo_respaldo.md", "docs/defensa.md", "ensayo_demo.py", "rubrica_gate3.py",
+               "servicio/usuarios.py", "servicio/recordatorios.py", "servicio/calendario_legal.py", "servicio/ics.py",
+               "interfaz/manifest.webmanifest", "interfaz/sw.js", "corpus/calendario_vencimientos.md"]
 
 
 def leer(ruta):
@@ -102,6 +104,7 @@ def construir(con_docker):
     agregar("limitaciones", lambda: (len(set(re.findall(r"\| LIM-\d\d", leer("docs/limitaciones.md")))) >= 5,
                                      f"{len(set(re.findall(r'[|] LIM-[0-9][0-9]', leer('docs/limitaciones.md'))))} limitaciones"))
     agregar("pruebas_api", lambda: pt.archivo("test_api.py"))
+    agregar("pruebas_funciones", lambda: pt.archivo("test_funciones.py"))
     agregar("pruebas_rag", lambda: (pt.archivo("test_rag.py")[0] and pt.archivo("test_gate2.py")[0],
                                     pt.archivo("test_rag.py")[1] + ", " + pt.archivo("test_gate2.py")[1]))
     agregar("pruebas_seguridad", lambda: pt.archivo("test_seguridad.py"))
@@ -121,8 +124,9 @@ def construir(con_docker):
     agregar("dockerfile_api", lambda: correr("verificar_dockerfile.py", "Dockerfile"))
     agregar("dockerfile_interfaz", lambda: correr("verificar_dockerfile.py", "interfaz/Dockerfile"))
     agregar("compose", lambda: ("service_healthy" in leer("compose.yaml") and "HEALTHCHECK" in leer("Dockerfile")
+                                and "recordatorios:" in leer("compose.yaml")
                                 and "GEMINI_API_KEY=" not in leer("Dockerfile"),
-                                "api + interfaz, healthcheck y depends_on healthy, llave solo por entorno"))
+                                "api + interfaz + recordatorios, healthcheck y depends_on healthy, secretos solo por entorno"))
     agregar("readme", lambda: correr("verificar_readme.py"))
     agregar("demo", lambda: correr("ensayo_demo.py"))
     agregar("respaldo", lambda: ("PASO-7" in leer("docs/demo_respaldo.md") and "NO CUMPLE" not in leer("docs/demo_respaldo.md"),

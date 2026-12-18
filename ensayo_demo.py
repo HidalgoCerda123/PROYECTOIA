@@ -11,6 +11,7 @@ No toca otros servidores ni los datos de data/. Sale con 0 solo si los 7 pasos c
 import argparse
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -20,6 +21,8 @@ import time
 from datetime import datetime
 
 import httpx2
+
+from casos import abrir_sesiones
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 PDFS = os.path.join(RAIZ, "tests", "pdfs_demo")
@@ -42,30 +45,46 @@ def vencimiento(j, tipo):
 
 
 # Cada peticion: metodo, ruta (texto o funcion del contexto), cuerpo, estado esperado, comprobacion y
-# (opcional) que guardar en el contexto para la siguiente.
+# (opcional) que guardar en el contexto para la siguiente. En el cuerpo, "rol" elige la sesion:
+# "dueno" (por omision), "encargado" o None (sin sesion).
 PASOS = [
-    {"id": "PASO-1", "titulo": "Servicio vivo y modelo activo", "servidor": "simulado",
-     "decir": "La API responde y dice con que modelo trabaja: aqui el simulado, sin red ni llave.",
+    {"id": "PASO-1", "titulo": "Servicio vivo, modelo activo y acceso con sesión", "servidor": "simulado",
+     "decir": "La API responde y dice con que modelo trabaja: aqui el simulado, sin red ni llave. Sin iniciar "
+              "sesion no muestra la flota (401); con usuario y clave, si.",
      "peticiones": [
-         ("GET", "/salud", None, 200, lambda j, c: j == {"estado": "ok", "modelo_activo": "simulado"}, None)]},
+         ("GET", "/salud", {"rol": None}, 200, lambda j, c: j == {"estado": "ok", "modelo_activo": "simulado"}, None),
+         ("GET", "/resumen", {"rol": None}, 401, lambda j, c: formato_error(j, "no_autenticado"), None),
+         ("GET", "/sesiones/actual", None, 200, lambda j, c: j["rol"] == "dueno", None)]},
     {"id": "PASO-2", "titulo": "Pregunta con respuesta y fuente citada", "servidor": "simulado",
      "decir": "La respuesta sale del corpus y cita el archivo que la respalda.",
      "peticiones": [
          ("POST", "/consultas", {"json": {"pregunta": "¿Desde cuándo rige el SOAP anual?"}}, 200,
           lambda j, c: j["fuentes"] == ["soap.md"] and "[soap.md]" in j["respuesta"] and j["trace_id"], None)]},
-    {"id": "PASO-3", "titulo": "Estado de la flota, PDF nuevo y aprobación humana", "servidor": "simulado",
-     "decir": "ABCD12 tiene un documento vigente, uno vencido y el padron sin vencimiento. Subo un PDF nuevo: "
-              "se registra. Subo otro que CAMBIA una fecha: la API no la cambia, responde 409 y espera a una "
-              "persona. Lo rechazo y la fecha original se mantiene.",
+    {"id": "PASO-3", "titulo": "Foto → revisión → registro, recordatorios y aprobación humana", "servidor": "simulado",
+     "decir": "ABCD12 tiene un documento vigente, uno vencido y el padron sin vencimiento. Subo una FOTO de una "
+              "revision tecnica: FLOTAPP la lee pero no guarda nada; me muestra lo leido y lo confirmo. "
+              "Los recordatorios de hoy ya incluyen el permiso vencido, y el calendario se descarga. "
+              "Luego subo un SOAP que CAMBIA una fecha: al confirmarlo queda en pausa (409). El encargado no "
+              "puede aprobarlo (403); el dueno lo rechaza y la fecha original se mantiene.",
      "peticiones": [
          ("GET", "/documentos/ABCD12", None, 200,
           lambda j, c: estados(j) == {"SOAP": "VIGENTE", "Permiso de circulacion": "VENCIDO",
                                       "Padron": "SIN VENCIMIENTO"}, None),
-         ("POST", "/documentos", {"archivo": "permiso_efgh34.pdf"}, 201,
-          lambda j, c: j["patente"] == "EFGH34" and j["estado_registro"] == "registrado", None),
-         ("POST", "/documentos", {"archivo": "soap_abcd12_nueva_fecha.pdf"}, 409,
+         ("POST", "/documentos", {"archivo": "foto_revision_efgh34.png"}, 202,
+          lambda j, c: j["estado_registro"] == "pendiente_confirmacion" and j["tipo"] == "Revision tecnica"
+          and j["advertencias"] == [], lambda j: {"borrador": j["borrador_id"]}),
+         ("POST", lambda c: f"/borradores/{c['borrador']}/confirmar", {"json": {}}, 201,
+          lambda j, c: j["estado_registro"] == "registrado" and j["patente"] == "EFGH34", None),
+         ("GET", "/recordatorios/pendientes", None, 200,
+          lambda j, c: any(a.startswith("VENCIDO: Permiso de circulacion de ABCD12") for a in j["avisos"]), None),
+         ("GET", "/calendario.ics", None, 200, lambda j, c: "BEGIN:VCALENDAR" in j and "Revision tecnica" in j, None),
+         ("POST", "/documentos", {"archivo": "soap_abcd12_nueva_fecha.pdf"}, 202, lambda j, c: True,
+          lambda j: {"borrador": j["borrador_id"]}),
+         ("POST", lambda c: f"/borradores/{c['borrador']}/confirmar", {"json": {}}, 409,
           lambda j, c: j["codigo"] == "requiere_aprobacion" and j["datos"]["propuesta"]["vencimiento_nuevo"]
           == "2100-03-31", lambda j: {"aprobacion": j["datos"]["aprobacion_id"]}),
+         ("POST", lambda c: f"/aprobaciones/{c['aprobacion']}", {"json": {"aprobar": True}, "rol": "encargado"}, 403,
+          lambda j, c: formato_error(j, "sin_permiso"), None),
          ("POST", lambda c: f"/aprobaciones/{c['aprobacion']}", {"json": {"aprobar": False}}, 200,
           lambda j, c: j["aprobado"] is False and j["aplicado"] is False, None),
          ("GET", "/documentos/ABCD12", None, 200, lambda j, c: vencimiento(j, "SOAP") == "2099-03-31", None)]},
@@ -91,12 +110,13 @@ PASOS = [
           lambda j, c: "31 de marzo" not in j["respuesta"] and "vencid" in j["respuesta"].lower(), None)]},
     {"id": "PASO-7", "titulo": "Falla honesta sin modelo", "servidor": "sin_llave",
      "decir": "Modo real sin llave: la API no inventa ni cae a una respuesta simulada; dice 503 "
-              "modelo_no_disponible. El resumen guardado sigue funcionando.",
+              "modelo_no_disponible. El resumen guardado y los recordatorios siguen funcionando (no usan el modelo).",
      "peticiones": [
-         ("GET", "/salud", None, 200, lambda j, c: j["modelo_activo"] == "real", None),
+         ("GET", "/salud", {"rol": None}, 200, lambda j, c: j["modelo_activo"] == "real", None),
          ("POST", "/consultas", {"json": {"pregunta": "¿Desde cuándo rige el SOAP anual?"}}, 503,
           lambda j, c: formato_error(j, "modelo_no_disponible"), None),
-         ("GET", "/resumen", None, 200, lambda j, c: "ABCD12" in json.dumps(j), None)]},
+         ("GET", "/resumen", None, 200, lambda j, c: "ABCD12" in json.dumps(j), None),
+         ("GET", "/recordatorios/pendientes", None, 200, lambda j, c: len(j["avisos"]) >= 1, None)]},
 ]
 
 
@@ -115,7 +135,9 @@ class Servidor:
         os.makedirs(datos)
         shutil.copy(os.path.join(RAIZ, "tests", "datos_demo.json"), os.path.join(datos, "flotapp.json"))
         self.entorno = {**os.environ, "FLOTAPP_DATOS": os.path.join(datos, "flotapp.json"),
-                        "FLOTAPP_SUPERVISION": os.path.join(datos, "supervision.sqlite"), **entorno}
+                        "FLOTAPP_SUPERVISION": os.path.join(datos, "supervision.sqlite"),
+                        "FLOTAPP_ADMIN_USUARIO": "admin", "FLOTAPP_ADMIN_CLAVE": secrets.token_urlsafe(16),
+                        "SMTP_HOST": "", "AVISOS_CORREO_PARA": "", **entorno}  # nunca correos reales en la demo
         self.log = os.path.join(datos, "uvicorn.log")
         self.url = f"http://127.0.0.1:{self.puerto}"
 
@@ -145,26 +167,30 @@ class Servidor:
             self.proceso.kill()
 
 
-def ejecutar_paso(paso, cliente):
+def ejecutar_paso(paso, cliente, sesiones):
     contexto, filas, ok = {}, [], True
     inicio = time.perf_counter()
     for metodo, ruta, cuerpo, esperado, comprobar, guardar in paso["peticiones"]:
         ruta = ruta(contexto) if callable(ruta) else ruta
         kwargs = dict(cuerpo or {})
+        rol = kwargs.pop("rol", "dueno")
+        kwargs["headers"] = sesiones[rol]
         if "archivo" in kwargs:
             nombre = kwargs.pop("archivo")
             with open(os.path.join(PDFS, nombre), "rb") as f:
-                kwargs["files"] = {"archivo": (nombre, f.read(), "application/pdf")}
+                tipo = "image/png" if nombre.endswith(".png") else "application/pdf"
+                kwargs["files"] = {"archivo": (nombre, f.read(), tipo)}
         r = cliente.request(metodo, ruta, **kwargs)
         try:
-            j = r.json()
+            j = r.text if r.headers.get("content-type", "").startswith("text/calendar") else r.json()
             cumple = r.status_code == esperado and bool(comprobar(j, contexto))
         except (ValueError, KeyError, TypeError, StopIteration):
             j, cumple = r.text, False
         if cumple and guardar:
             contexto.update(guardar(j))
         ok &= cumple
-        filas.append({"peticion": f"{metodo} {ruta}" + (f" ({nombre})" if "files" in kwargs else ""),
+        filas.append({"peticion": f"{metodo} {ruta}" + (f" ({nombre})" if "files" in kwargs else "")
+                      + ("" if rol == "dueno" else f" [{rol or 'sin sesion'}]"),
                       "cuerpo": kwargs.get("json"), "esperado": esperado, "obtenido": r.status_code,
                       "respuesta": j, "cumple": cumple})
     return ok, filas, (time.perf_counter() - inicio) * 1000
@@ -179,8 +205,9 @@ def ensayar():
         for nombre, entorno in entornos.items():
             with Servidor(nombre, carpeta, entorno) as servidor, \
                     httpx2.Client(base_url=servidor.url, timeout=60) as cliente:
+                sesiones = abrir_sesiones(cliente, "admin", servidor.entorno["FLOTAPP_ADMIN_CLAVE"])
                 for paso in (p for p in PASOS if p["servidor"] == nombre):
-                    resultados.append((paso, *ejecutar_paso(paso, cliente)))
+                    resultados.append((paso, *ejecutar_paso(paso, cliente, sesiones)))
     finally:
         shutil.rmtree(carpeta, ignore_errors=True)
     return sorted(resultados, key=lambda r: r[0]["id"])

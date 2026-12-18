@@ -1,22 +1,52 @@
-# FLOTAPP completa: API + interfaz web.   docker compose up -d --build --wait
+# FLOTAPP completa: API + interfaz web + recordatorios programados.   docker compose up -d --build --wait
 # Secretos y configuracion llegan por entorno (archivo .env junto a este, ver .env.example); nunca en la imagen.
 name: flotapp
+
+# Correo de los recordatorios: lo usan la API ("Enviar ahora") y el proceso programado.
+x-correo: &correo
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PUERTO: ${SMTP_PUERTO:-}
+  SMTP_SEGURIDAD: ${SMTP_SEGURIDAD:-starttls}
+  SMTP_USUARIO: ${SMTP_USUARIO:-}
+  SMTP_CLAVE: ${SMTP_CLAVE:-}
+  SMTP_REMITENTE: ${SMTP_REMITENTE:-}
+  AVISOS_CORREO_PARA: ${AVISOS_CORREO_PARA:-}
 
 services:
   api:
     build: .
-    image: flotapp/api:0.3
+    image: flotapp/api:0.4
     environment:
       FLOTAPP_MODO: ${FLOTAPP_MODO:-simulado}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      FLOTAPP_ADMIN_USUARIO: ${FLOTAPP_ADMIN_USUARIO:-admin}
+      FLOTAPP_ADMIN_CLAVE: ${FLOTAPP_ADMIN_CLAVE:-}
+      <<: *correo
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - flotapp-datos:/app/data
 
+  # Mismo codigo que la API, otro proceso: revisa los vencimientos cada 6 horas y envia los avisos por correo
+  # (mientras el correo no este configurado, quedan en la bandeja que muestra la interfaz). Comparte el volumen.
+  recordatorios:
+    build: .
+    image: flotapp/api:0.4
+    command: ["python", "-m", "servicio.recordatorios", "--cada-horas", "${RECORDATORIOS_CADA_HORAS:-6}"]
+    environment:
+      <<: *correo
+    volumes:
+      - flotapp-datos:/app/data
+    healthcheck:
+      disable: true  # no atiende HTTP; el HEALTHCHECK de la imagen es para la API
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
   interfaz:
     build: ./interfaz
-    image: flotapp/interfaz:0.1
+    image: flotapp/interfaz:0.2
     environment:
       API_URL: http://api:8000
     ports:
