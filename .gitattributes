@@ -1,0 +1,4 @@
+# Los PDF de prueba se comparan por sha256: git no debe tocar sus saltos de linea
+*.pdf binary
+*.png binary
+*.sqlite binary

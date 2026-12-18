@@ -1,0 +1,19 @@
+{
+  "ABCD12": {
+    "SOAP": {
+      "vencimiento": "2099-03-31",
+      "archivo": "soap_abcd12.pdf",
+      "sha256": "8b838b60f52dd60e36372fda6b51179f72090b70180ea92be70d38a831ae5484"
+    },
+    "Permiso de circulacion": {
+      "vencimiento": "2020-03-31",
+      "archivo": "permiso_abcd12.pdf",
+      "sha256": "b2b63d050eb0a556fc5ddfe949307781287581baa699b446ddc57566789c8f08"
+    },
+    "Padron": {
+      "vencimiento": null,
+      "archivo": "padron_abcd12.pdf",
+      "sha256": "682ea03344bded3df5ac20b6b03c9156cb2de7382dea7c6377206201aa0560fd"
+    }
+  }
+}

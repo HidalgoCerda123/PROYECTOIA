@@ -1,0 +1,4 @@
+# Desarrollo y pruebas: lo de ejecucion + cliente HTTP y pytest. No va en la imagen.
+-r requirements.txt
+httpx2==2.16.2
+pytest==9.2.0

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLOTAPP · Vencimientos de la flota</title>
+<style>
+  :root {
+    --tinta:#0f172a; --texto:#334155; --suave:#64748b; --tenue:#94a3b8;
+    --linea:#e2e8f0; --fondo:#f1f5f9; --panel:#ffffff;
+    --marca:#0b3b6f; --marca-2:#1d5fa8; --acento:#2563eb; --acento-suave:#eff6ff;
+    --verde:#15803d; --verde-suave:#dcfce7;
+    --ambar:#b45309; --ambar-suave:#fef3c7;
+    --rojo:#b91c1c; --rojo-suave:#fee2e2;
+    --gris:#475569; --gris-suave:#e2e8f0;
+    --radio:12px; --sombra:0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.04);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:var(--texto); background:var(--fondo); }
+  button, input { font:inherit; }
+  svg { width:18px; height:18px; flex:none; }
+
+  /* ---------- barra superior ---------- */
+  .barra { background:linear-gradient(90deg, var(--marca), var(--marca-2)); color:#fff; }
+  .barra-in { max-width:1200px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; gap:14px; }
+  .logo { width:36px; height:36px; border-radius:9px; background:rgba(255,255,255,.14); display:grid; place-items:center; }
+  .logo svg { width:20px; height:20px; }
+  .marca h1 { margin:0; font-size:17px; letter-spacing:.4px; font-weight:700; }
+  .marca p { margin:0; font-size:12.5px; opacity:.78; }
+  .salud { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12.5px; background:rgba(255,255,255,.12);
+           padding:6px 12px; border-radius:999px; }
+  .punto { width:8px; height:8px; border-radius:50%; background:var(--tenue); }
+  .salud.ok .punto { background:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.25); }
+  .salud.mal .punto { background:#f87171; }
+
+  /* ---------- estructura ---------- */
+  main { max-width:1200px; margin:0 auto; padding:24px 28px 56px; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:22px; }
+  .kpi { background:var(--panel); border:1px solid var(--linea); border-radius:var(--radio); box-shadow:var(--sombra);
+         padding:14px 16px; border-left:4px solid var(--c); }
+  .kpi span { display:block; font-size:12px; color:var(--suave); text-transform:uppercase; letter-spacing:.5px; font-weight:600; }
+  .kpi strong { display:block; font-size:28px; line-height:1.2; color:var(--tinta); margin-top:2px; }
+  .kpi small { color:var(--tenue); font-size:12px; }
+  .rejilla { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:22px; align-items:start; }
+  .lateral { display:grid; gap:22px; position:sticky; top:20px; }
+  .panel { background:var(--panel); border:1px solid var(--linea); border-radius:var(--radio); box-shadow:var(--sombra); }
+  .panel-cab { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--linea); }
+  .panel-cab h2 { margin:0; font-size:15px; color:var(--tinta); font-weight:650; }
+  .panel-cab p { margin:0; font-size:12.5px; color:var(--suave); }
+  .panel-cab .icono { width:32px; height:32px; border-radius:8px; background:var(--acento-suave); color:var(--acento);
+                      display:grid; place-items:center; }
+  .panel-cuerpo { padding:16px 18px; }
+  .seccion-titulo { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 12px; }
+  .seccion-titulo h2 { margin:0; font-size:16px; color:var(--tinta); }
+  .seccion-titulo span { color:var(--suave); font-size:13px; }
+
+  /* ---------- vehiculos ---------- */
+  #flota { display:grid; gap:14px; }
+  .vehiculo { overflow:hidden; }
+  .vehiculo-cab { display:flex; align-items:center; gap:14px; padding:14px 18px; border-bottom:1px solid var(--linea); background:#fbfcfe; }
+  .placa { display:inline-flex; flex-direction:column; align-items:center; border:2px solid var(--tinta); border-radius:6px;
+           background:#fff; padding:2px 12px 3px; min-width:104px; }
+  .placa small { font-size:8.5px; letter-spacing:2.5px; color:var(--suave); font-weight:700; line-height:1.1; }
+  .placa b { font:700 20px/1.1 Consolas, "Courier New", monospace; letter-spacing:2px; color:var(--tinta); }
+  .vehiculo-cab .resumen-vehiculo { color:var(--suave); font-size:13px; }
+  .vehiculo-cab .peor { margin-left:auto; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th:nth-child(1) { width:32%; } th:nth-child(2) { width:20%; } th:nth-child(3) { width:26%; }
+  th { text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--tenue); font-weight:600;
+       padding:10px 18px 6px; }
+  td { padding:11px 18px; border-top:1px solid var(--linea); vertical-align:middle; }
+  td.doc { color:var(--tinta); font-weight:600; }
+  td.fecha { font-variant-numeric:tabular-nums; }
+  td.plazo { color:var(--suave); font-size:13px; }
+  .insignia { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px;
+              font-weight:650; background:var(--fs); color:var(--fc); white-space:nowrap; }
+  .insignia::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--fc); }
+  .VIGENTE { --fc:var(--verde); --fs:var(--verde-suave); }
+  .POR-VENCER { --fc:var(--ambar); --fs:var(--ambar-suave); }
+  .VENCIDO { --fc:var(--rojo); --fs:var(--rojo-suave); }
+  .SIN-VENCIMIENTO { --fc:var(--gris); --fs:var(--gris-suave); }
+  .vacio { text-align:center; padding:48px 24px; color:var(--suave); }
+  .vacio .icono-grande { width:56px; height:56px; margin:0 auto 12px; border-radius:14px; background:var(--acento-suave);
+                         color:var(--acento); display:grid; place-items:center; }
+  .vacio .icono-grande svg { width:28px; height:28px; }
+  .vacio h3 { margin:0 0 4px; color:var(--tinta); font-size:15px; }
+
+  /* ---------- subir ---------- */
+  .zona { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:22px 16px;
+          border:1.5px dashed #cbd5e1; border-radius:10px; background:#f8fafc; cursor:pointer; transition:.15s; color:var(--suave); }
+  .zona:hover, .zona.encima { border-color:var(--acento); background:var(--acento-suave); color:var(--acento); }
+  .zona svg { width:28px; height:28px; }
+  .zona b { color:var(--tinta); font-weight:600; }
+  .zona small { font-size:12px; }
+  .zona.ocupada { pointer-events:none; opacity:.7; }
+  #archivo { display:none; }
+
+  /* ---------- mensajes ---------- */
+  .aviso { margin-top:12px; padding:12px 14px; border-radius:10px; font-size:13.5px; display:flex; gap:10px; border:1px solid; }
+  .aviso:empty { display:none; }
+  .aviso svg { margin-top:1px; }
+  .aviso .cuerpo { flex:1; min-width:0; }
+  .aviso .titulo { font-weight:650; color:var(--tinta); }
+  .aviso.info { background:var(--acento-suave); border-color:#bfdbfe; color:var(--acento); }
+  .aviso.exito { background:#f0fdf4; border-color:#bbf7d0; color:var(--verde); }
+  .aviso.error { background:#fef2f2; border-color:#fecaca; color:var(--rojo); }
+  .aviso.pendiente { background:#fffbeb; border-color:#fde68a; color:var(--ambar); }
+  .aviso .detalle { color:var(--texto); }
+  .cambio { display:flex; align-items:center; gap:8px; margin:8px 0 10px; font-variant-numeric:tabular-nums; color:var(--texto); }
+  .cambio .antes { text-decoration:line-through; color:var(--suave); }
+  .cambio .despues { font-weight:700; color:var(--tinta); }
+  .acciones { display:flex; gap:8px; }
+
+  /* ---------- botones ---------- */
+  .boton { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 14px; border-radius:8px;
+           border:1px solid transparent; background:var(--acento); color:#fff; font-weight:600; cursor:pointer; transition:.15s; }
+  .boton:hover { filter:brightness(1.08); }
+  .boton.secundario { background:#fff; color:var(--texto); border-color:#cbd5e1; }
+  .boton.secundario:hover { background:#f8fafc; filter:none; }
+  .boton:disabled { opacity:.55; cursor:default; filter:none; }
+  .boton svg { width:16px; height:16px; }
+
+  /* ---------- asistente ---------- */
+  #conversacion { display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto; margin-bottom:12px; }
+  #conversacion:empty { display:none; }
+  .burbuja { padding:10px 12px; border-radius:12px; max-width:92%; white-space:pre-wrap; font-size:13.5px; }
+  .burbuja.yo { align-self:flex-end; background:var(--acento); color:#fff; border-bottom-right-radius:4px; }
+  .burbuja.app { align-self:flex-start; background:#f1f5f9; color:var(--tinta); border-bottom-left-radius:4px; }
+  .burbuja.app.error { background:#fef2f2; color:var(--rojo); }
+  .burbuja.cargando { color:var(--suave); font-style:italic; }
+  .fuentes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .fuente { font-size:11.5px; padding:2px 8px; border-radius:6px; background:#fff; border:1px solid var(--linea); color:var(--suave); }
+  .sugerencias { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .sugerencia { font-size:12.5px; padding:5px 10px; border-radius:999px; border:1px solid var(--linea); background:#fff;
+                color:var(--texto); cursor:pointer; }
+  .sugerencia:hover { border-color:var(--acento); color:var(--acento); }
+  .preguntar { display:flex; gap:8px; }
+  .preguntar input { flex:1; min-width:0; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; color:var(--tinta); }
+  .preguntar input:focus { outline:2px solid #bfdbfe; border-color:var(--acento); }
+  .nota { margin:10px 0 0; font-size:12px; color:var(--tenue); }
+
+  footer { text-align:center; color:var(--tenue); font-size:12px; padding:0 0 28px; }
+
+  @media (max-width: 960px) {
+    .rejilla { grid-template-columns:1fr; }
+    .lateral { position:static; }
+    .kpis { grid-template-columns:repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    main, .barra-in { padding-left:16px; padding-right:16px; }
+    th:nth-child(4), td:nth-child(4) { display:none; }
+    td, th { padding-left:12px; padding-right:12px; }
+  }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="barra-in">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17"/><path d="M3 17v-2l2-1M21 17v-2l-2-1"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/><path d="M9 11V8h6v3"/></svg></div>
+    <div class="marca">
+      <h1>FLOTAPP</h1>
+      <p>Control de documentos y vencimientos de tu flota</p>
+    </div>
+    <div class="salud" id="salud"><span class="punto"></span><span id="salud-texto">Conectando…</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="kpis">
+    <div class="kpi" style="--c:var(--verde)"><span>Vigentes</span><strong id="k-vigente">–</strong><small>más de 30 días</small></div>
+    <div class="kpi" style="--c:var(--ambar)"><span>Por vencer</span><strong id="k-por-vencer">–</strong><small>30 días o menos</small></div>
+    <div class="kpi" style="--c:var(--rojo)"><span>Vencidos</span><strong id="k-vencido">–</strong><small>requieren acción</small></div>
+    <div class="kpi" style="--c:var(--gris)"><span>Sin vencimiento</span><strong id="k-sin">–</strong><small>p. ej. padrón</small></div>
+  </div>
+
+  <div class="rejilla">
+    <section>
+      <div class="seccion-titulo"><h2>Vehículos</h2><span id="contador"></span></div>
+      <div id="flota"><div class="panel vacio">Cargando…</div></div>
+    </section>
+
+    <aside class="lateral">
+      <section class="panel">
+        <div class="panel-cab">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"/></svg></div>
+          <div><h2>Subir documento</h2><p>Permiso, padrón, revisión técnica o SOAP</p></div>
+        </div>
+        <div class="panel-cuerpo">
+          <label class="zona" id="zona" for="archivo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <span><b>Arrastra un PDF aquí</b> o haz clic para elegirlo</span>
+            <small>Máximo 10 MB · se lee automáticamente</small>
+          </label>
+          <input type="file" id="archivo" accept="application/pdf,.pdf">
+          <div id="res-subir" class="aviso"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-cab">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 16.5h.01"/></svg></div>
+          <div><h2>Asistente</h2><p>Preguntas sobre trámites, con la fuente citada</p></div>
+        </div>
+        <div class="panel-cuerpo">
+          <div id="conversacion" aria-live="polite"></div>
+          <div class="sugerencias" id="sugerencias">
+            <button class="sugerencia" type="button">¿Desde cuándo rige el SOAP anual?</button>
+            <button class="sugerencia" type="button">¿Qué necesito para renovar el permiso de circulación?</button>
+          </div>
+          <form class="preguntar" id="form-preguntar">
+            <input type="text" id="pregunta" maxlength="500" placeholder="Escribe tu pregunta…" autocomplete="off" required>
+            <button class="boton" type="submit" aria-label="Preguntar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </form>
+          <p class="nota">Las respuestas se basan en textos de apoyo, no en normativa oficial: verifica en la fuente.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer>FLOTAPP · los cambios de fecha requieren tu aprobación antes de aplicarse</footer>
+
+<script>
+// Todo el texto que viene de la API se inserta con textContent (nunca innerHTML).
+const $ = (id) => document.getElementById(id);
+const ICONOS = {
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+  exito: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  error: '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
+  pendiente: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/>',
+};
+const ORDEN = { "VENCIDO": 0, "POR VENCER": 1, "VIGENTE": 2, "SIN VENCIMIENTO": 3 };
+
+function el(tag, texto, clase) {
+  const n = document.createElement(tag);
+  if (texto !== undefined && texto !== null) n.textContent = texto;
+  if (clase) n.className = clase;
+  return n;
+}
+
+function icono(nombre) {  // solo SVG fijos de este archivo, nunca datos de la API
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor");
+  s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+  s.innerHTML = ICONOS[nombre];
+  return s;
+}
+
+async function api(ruta, opciones) {
+  try {
+    const r = await fetch("/api" + ruta, opciones);
+    let datos;
+    try { datos = await r.json(); } catch (e) { datos = { codigo: "respuesta_invalida", mensaje: "Respuesta no legible." }; }
+    return { estado: r.status, datos };
+  } catch (e) {
+    return { estado: 0, datos: { codigo: "sin_conexion", mensaje: "No se pudo conectar con el servicio." } };
+  }
+}
+
+function aviso(caja, tipo, titulo, detalle) {
+  caja.className = "aviso " + tipo;
+  const cuerpo = el("div", null, "cuerpo");
+  cuerpo.appendChild(el("div", titulo, "titulo"));
+  if (detalle) cuerpo.appendChild(el("div", detalle, "detalle"));
+  caja.replaceChildren(icono(tipo), cuerpo);
+  return cuerpo;
+}
+
+function insignia(estado) { return el("span", estado, "insignia " + estado.replace(" ", "-")); }
+
+function fecha(iso) {
+  if (!iso) return "—";
+  const [a, m, d] = iso.split("-");
+  return `${d}-${m}-${a}`;
+}
+
+function plazo(dias) {
+  if (dias === null || dias === undefined) return "No vence";
+  if (dias === 0) return "Vence hoy";
+  const n = Math.abs(dias);
+  if (n > 365) {
+    const anios = Math.floor(n / 365);
+    const txt = `${anios} ${anios === 1 ? "año" : "años"}`;
+    return dias > 0 ? `En más de ${txt}` : `Hace más de ${txt}`;
+  }
+  if (dias > 0) return `En ${dias} ${dias === 1 ? "día" : "días"}`;
+  return `Hace ${-dias} ${dias === -1 ? "día" : "días"}`;
+}
+
+function placa(patente) {
+  const p = el("div", null, "placa");
+  p.append(el("small", "CHILE"), el("b", patente.replace(/^([A-Z]{2,4})(\d+)$/, "$1·$2")));
+  return p;
+}
+
+async function cargarSalud() {
+  const { estado, datos } = await api("/salud");
+  const ok = estado === 200;
+  $("salud").className = "salud " + (ok ? "ok" : "mal");
+  $("salud-texto").textContent = ok ? `En línea · modelo ${datos.modelo_activo}` : "Servicio no disponible";
+}
+
+async function cargarResumen() {
+  const { estado, datos } = await api("/resumen");
+  const flota = $("flota");
+  if (estado !== 200) {
+    flota.replaceChildren(el("div", datos.mensaje, "panel vacio"));
+    return;
+  }
+  const t = datos.totales || {};
+  $("k-vigente").textContent = t["VIGENTE"] || 0;
+  $("k-por-vencer").textContent = t["POR VENCER"] || 0;
+  $("k-vencido").textContent = t["VENCIDO"] || 0;
+  $("k-sin").textContent = t["SIN VENCIMIENTO"] || 0;
+  const n = datos.patentes.length;
+  $("contador").textContent = n ? `${n} ${n === 1 ? "vehículo" : "vehículos"}` : "";
+
+  if (!n) {
+    const v = el("div", null, "panel vacio");
+    const ic = el("div", null, "icono-grande");
+    ic.appendChild(icono("info"));
+    v.append(ic, el("h3", "Aún no hay vehículos"), el("div", "Sube el PDF de un documento y FLOTAPP registrará la patente y su vencimiento."));
+    flota.replaceChildren(v);
+    return;
+  }
+
+  const tarjetas = datos.patentes
+    .map((p) => ({ ...p, peor: Math.min(...p.documentos.map((d) => ORDEN[d.estado] ?? 9)) }))
+    .sort((a, b) => a.peor - b.peor || a.patente.localeCompare(b.patente))
+    .map((p) => {
+      const tarjeta = el("article", null, "panel vehiculo");
+      const cab = el("div", null, "vehiculo-cab");
+      const docs = p.documentos.length;
+      cab.append(placa(p.patente), el("span", `${docs} ${docs === 1 ? "documento" : "documentos"}`, "resumen-vehiculo"));
+      const peor = Object.keys(ORDEN).find((k) => ORDEN[k] === p.peor);
+      if (peor && peor !== "SIN VENCIMIENTO") { const s = insignia(peor); s.classList.add("peor"); cab.appendChild(s); }
+
+      const tabla = el("table");
+      const enc = el("tr");
+      ["Documento", "Vencimiento", "Estado", "Plazo"].forEach((x) => enc.appendChild(el("th", x)));
+      tabla.appendChild(enc);
+      [...p.documentos].sort((a, b) => (ORDEN[a.estado] ?? 9) - (ORDEN[b.estado] ?? 9)).forEach((d) => {
+        const f = el("tr");
+        const c = el("td");
+        c.appendChild(insignia(d.estado));
+        f.append(el("td", d.tipo, "doc"), el("td", fecha(d.vencimiento), "fecha"), c, el("td", plazo(d.dias), "plazo"));
+        tabla.appendChild(f);
+      });
+      tarjeta.append(cab, tabla);
+      return tarjeta;
+    });
+  flota.replaceChildren(...tarjetas);
+}
+
+function pedirAprobacion(caja, datos) {
+  const p = datos.datos.propuesta;
+  const cuerpo = aviso(caja, "pendiente", "Cambio de fecha pendiente de aprobación",
+    `${p.patente} · ${p.tipo}: el documento trae una fecha distinta a la registrada.`);
+  const cambio = el("div", null, "cambio");
+  cambio.append(el("span", fecha(p.vencimiento_actual), "antes"), el("span", "→"), el("span", fecha(p.vencimiento_nuevo), "despues"));
+  const acciones = el("div", null, "acciones");
+  const si = el("button", "Aprobar cambio", "boton");
+  const no = el("button", "Rechazar", "boton secundario");
+  const decidir = async (aprobar) => {
+    si.disabled = no.disabled = true;
+    const r = await api("/aprobaciones/" + datos.datos.aprobacion_id, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aprobar }),
+    });
+    if (r.estado !== 200) return aviso(caja, "error", "No se pudo registrar la decisión", r.datos.mensaje);
+    if (r.datos.aplicado) aviso(caja, "exito", "Cambio aprobado", `La nueva fecha de ${p.tipo} quedó registrada.`);
+    else aviso(caja, "info", "Cambio rechazado", "Se mantiene la fecha anterior.");
+    cargarResumen();
+  };
+  si.onclick = () => decidir(true);
+  no.onclick = () => decidir(false);
+  acciones.append(si, no);
+  cuerpo.append(cambio, acciones);
+}
+
+async function subir(archivo) {
+  const caja = $("res-subir");
+  const zona = $("zona");
+  if (!archivo) return;
+  zona.classList.add("ocupada");
+  aviso(caja, "info", "Leyendo el documento…", archivo.name);
+  const datos = new FormData();
+  datos.append("archivo", archivo);
+  const r = await api("/documentos", { method: "POST", body: datos });
+  zona.classList.remove("ocupada");
+  $("archivo").value = "";
+  if (r.estado === 201 || r.estado === 200) {
+    const d = r.datos;
+    const titulo = d.estado_registro === "ya_registrado" ? "Este documento ya estaba registrado" : "Documento registrado";
+    aviso(caja, "exito", titulo, `${d.patente} · ${d.tipo} · ${d.vencimiento ? "vence el " + fecha(d.vencimiento) : "sin vencimiento"}`);
+    cargarResumen();
+  } else if (r.estado === 409) {
+    pedirAprobacion(caja, r.datos);
+  } else {
+    aviso(caja, "error", "No se pudo registrar el documento", r.datos.mensaje);
+  }
+}
+
+$("archivo").addEventListener("change", (e) => subir(e.target.files[0]));
+const zona = $("zona");
+["dragenter", "dragover"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.add("encima"); }));
+["dragleave", "drop"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.remove("encima"); }));
+zona.addEventListener("drop", (e) => subir(e.dataTransfer.files[0]));
+
+async function preguntar(texto) {
+  const conv = $("conversacion");
+  conv.appendChild(el("div", texto, "burbuja yo"));
+  const espera = el("div", "Buscando en los documentos…", "burbuja app cargando");
+  conv.appendChild(espera);
+  conv.scrollTop = conv.scrollHeight;
+  const r = await api("/consultas", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pregunta: texto }),
+  });
+  const b = el("div", r.estado === 200 ? r.datos.respuesta : r.datos.mensaje, "burbuja app" + (r.estado === 200 ? "" : " error"));
+  if (r.estado === 200 && r.datos.fuentes.length) {
+    const f = el("div", null, "fuentes");
+    r.datos.fuentes.forEach((x) => f.appendChild(el("span", x, "fuente")));
+    b.appendChild(f);
+  }
+  espera.replaceWith(b);
+  conv.scrollTop = conv.scrollHeight;
+}
+
+$("form-preguntar").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const texto = $("pregunta").value.trim();
+  if (!texto) return;
+  $("pregunta").value = "";
+  $("sugerencias")?.remove();
+  preguntar(texto);
+});
+document.querySelectorAll(".sugerencia").forEach((b) => b.addEventListener("click", () => {
+  $("sugerencias")?.remove();
+  preguntar(b.textContent);
+}));
+
+cargarSalud();
+cargarResumen();
+</script>
+</body>
+</html>

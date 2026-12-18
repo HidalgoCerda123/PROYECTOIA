@@ -49,6 +49,8 @@ def proponer(estado):
         "vencimiento_actual": cambio.get("vencimiento_actual"),
         "vencimiento_nuevo": cambio["vencimiento_nuevo"],
         "origen": cambio.get("origen", "lectura de PDF por el modelo"),
+        # opcionales: el PDF que origino el cambio, para guardarlo completo si se aprueba
+        **{k: cambio[k] for k in ("archivo", "sha256") if cambio.get(k)},
     }
     rag.evento("supervision_propuesta", patente_sha=_huella(propuesta["patente"]), tipo=propuesta["tipo"])
     return {"propuesta": propuesta}
@@ -101,6 +103,9 @@ def aplicar_en_flotapp(propuesta):
     datos = miniapp.cargar_datos()
     registro = datos.setdefault(propuesta["patente"], {}).setdefault(propuesta["tipo"], {"archivo": None, "sha256": None})
     registro["vencimiento"] = propuesta["vencimiento_nuevo"]
+    for clave in ("archivo", "sha256"):
+        if propuesta.get(clave):
+            registro[clave] = propuesta[clave]
     miniapp.guardar_datos(datos)
 
 

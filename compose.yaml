@@ -1,0 +1,29 @@
+# FLOTAPP completa: API + interfaz web.   docker compose up -d --build --wait
+# Secretos y configuracion llegan por entorno (archivo .env junto a este, ver .env.example); nunca en la imagen.
+name: flotapp
+
+services:
+  api:
+    build: .
+    image: flotapp/api:0.3
+    environment:
+      FLOTAPP_MODO: ${FLOTAPP_MODO:-simulado}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - flotapp-datos:/app/data
+
+  interfaz:
+    build: ./interfaz
+    image: flotapp/interfaz:0.1
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "${UI_PORT:-8080}:8000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  flotapp-datos:

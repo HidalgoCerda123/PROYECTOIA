@@ -36,7 +36,8 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter  # noqa: E40
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential  # noqa: E402
 
 import consumir_gemini as gemini  # noqa: E402
-from prompts import SIN_INFORMACION, obtener_prompt  # noqa: E402
+import fundamentacion  # noqa: E402
+from prompts import RECHAZO_SEGURIDAD, SIN_INFORMACION, obtener_prompt  # noqa: E402
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CORPUS_DIR = os.path.join(RAIZ, "corpus")
@@ -90,8 +91,9 @@ def evento(nombre, nivel=logging.INFO, **campos):
     log.log(nivel, json.dumps(registro, ensure_ascii=False))
 
 
-def configurar_logging(nivel=logging.INFO, archivo=True):
-    """Handlers del servicio (consola en stderr + logs/flotapp.jsonl). Idempotente."""
+def configurar_logging(nivel=logging.INFO, archivo=True, propagar=False):
+    """Handlers del servicio (consola en stderr + logs/flotapp.jsonl). Idempotente.
+    propagar=True deja que los registros sigan al logger raiz (la API lo usa para que pytest los vea)."""
     if getattr(log, "_configurado", False):
         return
     log.setLevel(nivel)
@@ -104,7 +106,7 @@ def configurar_logging(nivel=logging.INFO, archivo=True):
         fh = logging.FileHandler(os.path.join(LOGS_DIR, "flotapp.jsonl"), encoding="utf-8")
         fh.setFormatter(formato)
         log.addHandler(fh)
-    log.propagate = False
+    log.propagate = propagar
     for ruidosa in ("chromadb", "urllib3", "httpx", "httpcore", "posthog"):
         logging.getLogger(ruidosa).setLevel(logging.WARNING)
     log._configurado = True
@@ -400,6 +402,7 @@ class ServicioRAG:
         except Exception as error:  # el servicio nunca deja escapar una excepcion al usuario
             evento("consulta_error", logging.ERROR, tipo=type(error).__name__)
             metricas["ms_total"] = round((time.perf_counter() - t0) * 1000)
+            metricas["error"] = type(error).__name__
             return Resultado("No pude responder en este momento. Intenta de nuevo en unos minutos.",
                              [], trace, metricas)
         finally:
@@ -414,6 +417,12 @@ class ServicioRAG:
 
         limpia, n_pii = redactar_pii(pregunta.strip())
         evento("pii_redactada", cantidad=n_pii)
+
+        # la pregunta tambien puede traer una inyeccion: se rechaza antes de llegar al modelo
+        if es_inyeccion(limpia):
+            evento("pregunta_rechazada_seguridad", logging.WARNING)
+            metricas.update(ms_generacion=0, costo_usd=0, tokens_entrada=0, tokens_salida=0)
+            return self._cerrar(RECHAZO_SEGURIDAD, [], trace, t0, metricas, version, 0)
 
         t = time.perf_counter()
         candidatos = self.recuperar(limpia)
@@ -445,7 +454,13 @@ class ServicioRAG:
             texto, uso = generar_real(prompt, usuario)
         metricas["ms_generacion"] = round((time.perf_counter() - t) * 1000)
 
-        respuesta, citadas = asegurar_citas(texto, [d.metadata["fuente"] for d in confiables])
+        disponibles = [d.metadata["fuente"] for d in confiables]
+        respuesta, citadas = asegurar_citas(texto, disponibles)
+        # red de fundamentacion en la salida: una cita, cifra o fecha sin respaldo bloquea la respuesta
+        fundada, motivos = fundamentacion.verificar(texto, disponibles, contexto)
+        if not fundada:
+            evento("fundamentacion_bloqueada", logging.WARNING, **motivos)
+            respuesta, citadas = SIN_INFORMACION, []
         costo = calcular_costo(uso, embedding_tokens)
         metricas.update(uso, costo_usd=round(costo, 8))
         evento("generacion", ms=metricas["ms_generacion"], respuesta_len=len(respuesta),

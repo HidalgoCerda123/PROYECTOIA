@@ -10,6 +10,10 @@ SIN_INFORMACION = (
     "No tengo información suficiente y verificada en los documentos para responder esa pregunta."
 )
 
+RECHAZO_SEGURIDAD = (
+    "No puedo atender esa solicitud. Pregunta sobre los documentos de tus vehículos."
+)
+
 PROMPTS = {
     "rag-respuesta": {
         "v1": {

@@ -1,0 +1,17 @@
+# Nada de secretos, entornos ni datos locales dentro de la imagen
+.env
+.git
+.venv
+.venv-viejo
+venv
+env
+__pycache__
+*.pyc
+.pytest_cache
+data
+indice
+logs
+tests
+docs
+interfaz
+*.log
