@@ -2,6 +2,7 @@
 
   python verificar_gate3.py               # todo menos Docker (las comprobaciones de Docker quedan "no ejecutada")
   python verificar_gate3.py --con-docker  # ademas levanta el stack con verificar_stack.py (puertos 8100/8180)
+                                          # y la prueba en frio con probar_en_frio.py (puertos 8110/8190)
 
 No reescribe docs/registro_pruebas.md ni docs/matriz_pruebas.md (guardan la corrida con Gemini real): los lee.
 Sale con 0 solo si el puntaje llega al umbral y se cumplen todos los no compensables propuestos.
@@ -15,17 +16,18 @@ import tempfile
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
+import medir_guion
 from rubrica_gate3 import CRITERIOS, NO_COMPENSABLES, UMBRAL, nota
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 DOC = os.path.join(RAIZ, "docs", "gate3.md")
-PALABRAS_POR_MINUTO = 130
 ENTREGABLES = ["servicio/main.py", "interfaz/index.html", "interfaz/servidor.py", "Dockerfile", "compose.yaml",
                ".env.example", "README.md", "docs/ficha.md", "docs/decisiones.md", "docs/limitaciones.md",
                "docs/matriz_pruebas.md", "docs/matriz_riesgos.md", "docs/registro_pruebas.md",
                "docs/demo_respaldo.md", "docs/defensa.md", "ensayo_demo.py", "rubrica_gate3.py",
                "servicio/usuarios.py", "servicio/recordatorios.py", "servicio/calendario_legal.py", "servicio/ics.py",
-               "interfaz/manifest.webmanifest", "interfaz/sw.js", "corpus/calendario_vencimientos.md"]
+               "interfaz/manifest.webmanifest", "interfaz/sw.js", "corpus/calendario_vencimientos.md",
+               "medir_guion.py", "probar_en_frio.py", "docs/presentacion_gate3.pptx", "docs/diagrama_arquitectura_miniapp.png"]
 
 
 def leer(ruta):
@@ -47,7 +49,9 @@ class Pytest:
         xml = os.path.join(tempfile.mkdtemp(), "r.xml")
         self.ok, self.resumen = correr("-m", "pytest", "-q", "-p", "no:warnings", f"--junitxml={xml}")
         self.nodos = {}
+        self.total = 0  # cada caso parametrizado cuenta: es la cifra que se dice en la defensa
         for caso in ET.parse(xml).getroot().iter("testcase"):
+            self.total += 1
             modulo = caso.get("classname").replace(".", "/") + ".py"
             nodo = f"{modulo}::{caso.get('name').split('[')[0]}"
             fallo = any(h.tag in ("failure", "error") for h in caso)
@@ -58,28 +62,10 @@ class Pytest:
         return bool(resultados) and all(resultados), f"{sum(resultados)}/{len(resultados)} pruebas de {nombre}"
 
 
-def defensa():
-    texto = leer("docs/defensa.md")
-    errores, partes = [], []
-    for titulo, minutos, cuerpo in re.findall(r"^## (.+?) \((\d+) min\)\n(.*?)(?=^## |\Z)", texto, re.M | re.S):
-        if titulo == "Demo":
-            pasos = set(re.findall(r"PASO-\d", cuerpo))
-            if len(pasos) != 7:
-                errores.append(f"la demo nombra {len(pasos)} pasos, no 7")
-            continue
-        palabras = len(re.findall(r"\w+", cuerpo))
-        objetivo = int(minutos) * PALABRAS_POR_MINUTO
-        partes.append(f"{titulo} {palabras}/{objetivo}")
-        if abs(palabras - objetivo) > 0.2 * objetivo:
-            errores.append(f"{titulo}: {palabras} palabras, objetivo {objetivo}")
-    minutos_total = sum(int(m) for m in re.findall(r"^## .+? \((\d+) min\)", texto, re.M))
-    if minutos_total != 8:
-        errores.append(f"el guion suma {minutos_total} min, no 8")
-    fuentes = leer("docs/decisiones.md") + leer("docs/limitaciones.md") + leer("riesgos.py") + leer("ensayo_demo.py")
-    for i in sorted(set(re.findall(r"\b(?:D|LIM|R)-\d\d\b|PASO-\d", texto))):
-        if i not in fuentes:
-            errores.append(f"{i} no existe en docs/riesgos/demo")
-    return not errores, "; ".join(errores) or "palabras " + ", ".join(partes)
+def defensa(pruebas=None):
+    """La medición vive en medir_guion.py (una sola fuente); aquí solo se resume en una línea."""
+    ok, errores, detalle = medir_guion.medir(pruebas=pruebas)
+    return ok, "; ".join(errores) or ", ".join(detalle)
 
 
 def construir(con_docker):
@@ -131,13 +117,15 @@ def construir(con_docker):
     agregar("demo", lambda: correr("ensayo_demo.py"))
     agregar("respaldo", lambda: ("PASO-7" in leer("docs/demo_respaldo.md") and "NO CUMPLE" not in leer("docs/demo_respaldo.md"),
                                  "docs/demo_respaldo.md con los 7 pasos"))
-    agregar("defensa", defensa)
+    agregar("defensa", lambda: defensa(pt.total))
     faltan = [e for e in ENTREGABLES if not os.path.exists(os.path.join(RAIZ, e))]
     agregar("entregables", lambda: (not faltan, "faltan " + ", ".join(faltan) if faltan else f"{len(ENTREGABLES)} archivos"))
     if con_docker:
         agregar("stack", lambda: correr("verificar_stack.py", timeout=900))
+        agregar("frio", lambda: correr("probar_en_frio.py", timeout=900))
     else:
         c["stack"] = (None, "no ejecutada (usar --con-docker)")
+        c["frio"] = (None, "no ejecutada (usar --con-docker)")
     return c, pt
 
 
@@ -182,8 +170,10 @@ def escribir(c, filas, total, nc, con_docker):
     lineas += ["", "## Detalle de cada comprobación", "", "| Comprobación | Estado | Salida |", "|---|---|---|"]
     lineas += [f"| {n} | {marca[ok]} | {detalle.replace('|', '/')} |" for n, (ok, detalle) in sorted(c.items())]
     lineas += ["", "## Pendiente (no automatizable)", "",
-               "- Presentación ejecutiva (diapositivas) y ensayo hablado del guion de [defensa.md](defensa.md) con cronómetro.",
-               "- Verificación cruzada / prueba de transferencia con otra persona siguiendo el README desde cero.",
+               "- Ensayo hablado del guion de [defensa.md](defensa.md) con cronómetro, apoyado en "
+               "[presentacion_gate3.pptx](presentacion_gate3.pptx) (7 diapositivas).",
+               "- Verificación cruzada / prueba de transferencia con otra persona siguiendo el README desde cero "
+               "(`probar_en_frio.py` lo automatiza con Docker, pero no reemplaza a una persona).",
                "- Contrastar los no compensables con la rúbrica oficial del curso."]
     with open(DOC, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas) + "\n")

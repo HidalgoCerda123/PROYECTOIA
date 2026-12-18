@@ -138,6 +138,9 @@ python ensayo_demo.py
 | `python buscar_secretos.py` | Ningún archivo versionado contiene una llave |
 | `python verificar_dockerfile.py` | 7 reglas de buenas prácticas en `Dockerfile` (y `interfaz/Dockerfile`) |
 | `python verificar_stack.py` | Compose real en puertos 8100/8180: salud, login, datos que sobreviven a un reinicio, recordatorios, sin secretos en la imagen |
+| `python probar_en_frio.py` | Clona el último commit y sigue este README con Docker en 5 pasos (proyecto `flotapp-frio`, puertos 8110/8190; borra todo al terminar) |
+| `python medir_guion.py` | El guion de [docs/defensa.md](docs/defensa.md) contra el repositorio: minutos y palabras por bloque, cifras dichas (pruebas, casos, escenarios, riesgos), ids D/LIM/R y los 7 pasos de `ensayo_demo.py` |
+| `python -m pytest -q tests/parciales` | Pruebas parciales de la demo (los 7 pasos en memoria), la rúbrica y el medidor del guion |
 | `python verificar_gate3.py --con-docker` | Todo lo anterior + puntaje por criterio → [docs/gate3.md](docs/gate3.md) |
 
 `registrar_pruebas.py` y `ejecutar_matriz.py` aceptan `--url http://127.0.0.1:PUERTO` para correr contra un servidor en marcha (así se registró la corrida con Gemini real).

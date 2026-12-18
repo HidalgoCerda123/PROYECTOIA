@@ -22,7 +22,7 @@
  
  [Diagrama de Arquitectura de FLOTAPP](diagrama_arquitectura_miniapp.png) 
 
- El diagrama de la prueba de conexión inicial sigue disponible en [diagrama_arquitectura.png](diagrama_arquitectura.png).
+ Es la arquitectura actual (Gate 3): tres contenedores con docker compose (interfaz, api y recordatorios) que comparten un volumen. El diagrama de la primera versión de consola (Gate 1) quedó en [diagrama_arquitectura_cli_gate1.png](diagrama_arquitectura_cli_gate1.png), y el de la prueba de conexión inicial en [diagrama_arquitectura.png](diagrama_arquitectura.png).
 
 ## Comparación de candidatos
   

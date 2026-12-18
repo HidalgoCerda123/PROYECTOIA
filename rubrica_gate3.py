@@ -18,7 +18,7 @@ CRITERIOS = [
     ("C4", "Backend FastAPI y Docker", 15, ["dockerfile_api", "dockerfile_interfaz", "compose", "stack"]),
     ("C5", "QA y pruebas", 10, ["pytest", "matriz", "registro_casos"]),
     ("C6", "Seguridad, riesgos y trazabilidad", 10, ["riesgos", "secretos", "pruebas_seguridad", "trazabilidad"]),
-    ("C7", "Documentación técnica", 5, ["readme", "limitaciones"]),
+    ("C7", "Documentación técnica", 5, ["readme", "limitaciones", "frio"]),
     ("C8", "Demo y defensa", 10, ["demo", "respaldo", "defensa"]),
 ]
 

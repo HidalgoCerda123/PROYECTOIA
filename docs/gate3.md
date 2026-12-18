@@ -2,7 +2,7 @@
 
 Generado por `python verificar_gate3.py --con-docker`; no se edita a mano. Puntaje = peso × (comprobaciones que pasan / comprobaciones del criterio). Es una autoevaluación de la evidencia: la demo y la defensa se evalúan en vivo.
 
-- Fecha: 2026-12-18T16:37 · Commit: 7794bb4 (con cambios sin commitear)
+- Fecha: 2026-12-18T16:56 · Commit: 36b6744 (con cambios sin commitear)
 - **Puntaje: 100.0 / 100** (umbral 60) · nota estimada **7.0**
 - No compensables (propuesta): 7 de 7 cumplen
 - Resultado: **APRUEBA** según esta autoevaluación
@@ -42,8 +42,8 @@ Los oficiales viven en el `rubrica_gate3.py` del curso, que no está en este rep
 | compose | cumple | api + interfaz + recordatorios, healthcheck y depends_on healthy, secretos solo por entorno |
 | corrida_real | cumple | casos y matriz registrados contra Gemini real |
 | decisiones | cumple | 19 decisiones |
-| defensa | cumple | palabras Problema 121/130, Arquitectura 251/260, Riesgos 230/260, Cierre 126/130 |
-| demo | cumple | 7 de 7 pasos cumplen; 6.7 s con arranque de servidores (presupuesto de la demo 120 s) |
+| defensa | cumple | Problema 121/130 palabras, Arquitectura 251/260 palabras, Riesgos 230/260 palabras, Cierre 124/130 palabras, casos 40=40, escenarios 17=17, pruebas 207=207, riesgos 14=14, demo 7 pasos = ensayo_demo.py |
+| demo | cumple | 7 de 7 pasos cumplen; 6.5 s con arranque de servidores (presupuesto de la demo 120 s) |
 | dockerfile_api | cumple | Dockerfile: 7 de 7 reglas cumplidas |
 | dockerfile_interfaz | cumple | interfaz/Dockerfile: 7 de 7 reglas cumplidas |
 | entregables | cumple | 24 archivos |
@@ -54,12 +54,12 @@ Los oficiales viven en el `rubrica_gate3.py` del curso, que no está en este rep
 | pruebas_funciones | cumple | 25/25 pruebas de test_funciones.py |
 | pruebas_rag | cumple | 15/15 pruebas de test_rag.py, 4/4 pruebas de test_gate2.py |
 | pruebas_seguridad | cumple | 17/17 pruebas de test_seguridad.py |
-| pytest | cumple | 175 passed in 22.33s |
+| pytest | cumple | 207 passed in 25.78s |
 | readme | cumple | README: OK |
 | registro_casos | cumple | **PASA** (40/40 casos) |
 | respaldo | cumple | docs/demo_respaldo.md con los 7 pasos |
-| riesgos | cumple | 14 riesgos; reglas: OK; evidencia: 103 passed in 17.92s |
-| secretos | cumple | 92 archivos revisados, 0 posibles secretos |
+| riesgos | cumple | 14 riesgos; reglas: OK; evidencia: 103 passed in 16.99s |
+| secretos | cumple | 102 archivos revisados, 0 posibles secretos |
 | stack | cumple | 7 de 7 comprobaciones del stack cumplidas |
 | trazabilidad | cumple | trace_id en respuesta, logs y consumo |
 

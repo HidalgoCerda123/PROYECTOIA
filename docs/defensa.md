@@ -71,7 +71,7 @@ En vivo con `docker compose up -d --build --wait`; respaldo en [demo_respaldo.md
 
 Qué funciona: subir un PDF o una foto, revisar lo leído, recibir avisos, exportar al calendario, controlar la
 mantención, preguntar con fuente y aprobar cambios de fecha, con usuarios y roles, por API, web y Docker.
-Qué lo respalda: ciento setenta y cinco pruebas automáticas, cuarenta casos HTTP, una matriz de diecisiete escenarios
+Qué lo respalda: doscientas siete pruebas automáticas, cuarenta casos HTTP, una matriz de diecisiete escenarios
 y catorce riesgos con evidencia. Qué no hace todavía: no detecta inyecciones parafraseadas, no tiene HTTPS
 propio, los originales se guardan sin cifrar y el calendario legal es solo de vehículos particulares. Si
 siguiera, lo primero sería resaltar en la revisión los campos donde el modelo dudó, porque la confirmación
