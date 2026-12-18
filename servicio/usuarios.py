@@ -7,7 +7,10 @@ Claves: PBKDF2-HMAC-SHA256 con sal propia (200.000 iteraciones); nunca se guarda
 Sesiones: token aleatorio de 256 bits que solo vive en memoria como huella SHA-256 (reiniciar la API las cierra).
 Fuerza bruta: 5 intentos fallidos en 5 minutos bloquean ese usuario por 5 minutos (429).
 
-Primer usuario: si no hay ninguno y existe FLOTAPP_ADMIN_CLAVE, se crea el dueno FLOTAPP_ADMIN_USUARIO (o "admin").
+Primer usuario, de dos formas:
+  - si no hay ninguno y existe FLOTAPP_ADMIN_CLAVE, se crea el dueno FLOTAPP_ADMIN_USUARIO (o "admin");
+  - si no hay ninguno y tampoco esa variable, la pagina ofrece "Crea la cuenta del dueno" (POST /configuracion-inicial).
+    Sirve UNA sola vez: apenas existe un usuario responde 409 y los demas los crea el dueno.
 Desde la linea de comandos (pide la clave sin mostrarla):
     python -m servicio.usuarios crear NOMBRE --rol encargado
     docker compose exec api python -m servicio.usuarios crear NOMBRE --rol dueno
@@ -25,7 +28,7 @@ import time
 from datetime import datetime, timedelta
 
 from servicio import almacen, auditoria, config
-from servicio.fallas import DatoInvalido, DemasiadosIntentos, NoAutenticado, SinPermiso, YaExiste
+from servicio.fallas import DatoInvalido, DemasiadosIntentos, NoAutenticado, SinPermiso, YaConfigurado, YaExiste
 
 ARCHIVO = "usuarios.json"
 ROLES = ("dueno", "encargado")
@@ -66,7 +69,18 @@ def listar():
     return [{"usuario": u, "rol": d["rol"], "creado": d.get("creado")} for u, d in sorted(usuarios.items())]
 
 
-def crear(usuario, clave, rol, por):
+def configuracion_pendiente():
+    """True solo mientras no existe ningun usuario (ni siquiera el de FLOTAPP_ADMIN_CLAVE)."""
+    return not listar()
+
+
+def crear_dueno_inicial(usuario, clave):
+    """Primer uso: crea el dueno y abre su sesion. Solo funciona si no hay ningun usuario (si no, 409)."""
+    crear(usuario, clave, "dueno", por=(usuario or "").strip().lower(), solo_si_vacio=True)
+    return iniciar_sesion(usuario, clave)
+
+
+def crear(usuario, clave, rol, por, solo_si_vacio=False):
     usuario = (usuario or "").strip().lower()
     if not PATRON_USUARIO.match(usuario):
         raise DatoInvalido("usuario: de 3 a 32 caracteres: letras minusculas, numeros, punto, guion o guion bajo.")
@@ -76,6 +90,9 @@ def crear(usuario, clave, rol, por):
         raise DatoInvalido(f"clave: debe tener al menos {MIN_CLAVE} caracteres.")
     with almacen.CERROJO:
         usuarios = _cargar()
+        # se comprueba dentro del mismo cerrojo que la escritura: dos primeros usos a la vez no crean dos duenos
+        if solo_si_vacio and usuarios:
+            raise YaConfigurado("FLOTAPP ya tiene usuarios: inicia sesion o pide una cuenta al dueño.")
         if usuario in usuarios:
             raise YaExiste(f"El usuario {usuario} ya existe.")
         sal = secrets.token_hex(16)

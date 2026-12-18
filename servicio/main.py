@@ -15,8 +15,8 @@ import servicio_rag
 from servicio import auditoria, config, errores, logica, recordatorios, usuarios
 from servicio.fallas import DatoInvalido
 from servicio.esquemas import (PATRON_APROBACION, PATRON_CONDUCTOR, PATRON_ID, PATRON_PATENTE, BorradorSalida,
-                               ConfirmacionEntrada, ConsultaEntrada, ConsultaSalida, DecisionEntrada,
-                               DecisionSalida, DescarteSalida, DocumentosPatente, EntradaBandeja, EntradaHistorial,
+                               ConfiguracionInicial, ConfirmacionEntrada, ConsultaEntrada, ConsultaSalida,
+                               DecisionEntrada, DecisionSalida, DuenoInicialEntrada, DescarteSalida, DocumentosPatente, EntradaBandeja, EntradaHistorial,
                                ErrorSalida, LoteSalida, MantencionEntrada, MantencionRegistrada, MetricasLectura,
                                PendientesSalida, PropuestaSalida, RecordatoriosSalida, ResumenSalida, Salud,
                                SesionEntrada, SesionSalida, SubidaSalida, SugerenciasSalida, TipoVehiculo,
@@ -41,7 +41,7 @@ def _revisar_usuarios():
     import logging
     if not usuarios.listar():
         servicio_rag.evento("sin_usuarios", logging.WARNING,
-                            ayuda="define FLOTAPP_ADMIN_CLAVE o crea uno con: python -m servicio.usuarios crear NOMBRE --rol dueno")
+                            ayuda="abre la pagina y crea la cuenta del dueno, o define FLOTAPP_ADMIN_CLAVE")
 
 
 def _err(estado, descripcion):
@@ -92,6 +92,19 @@ def salud():
           responses={**_err(401, "Usuario o clave incorrectos."), **_err(429, "Demasiados intentos fallidos."), **E422})
 def iniciar_sesion(entrada: SesionEntrada):
     return usuarios.iniciar_sesion(entrada.usuario, entrada.clave)
+
+
+@app.get("/configuracion-inicial", response_model=ConfiguracionInicial, tags=["sesiones"],
+         summary="¿Falta crear el primer dueño? (sin sesion)")
+def configuracion_inicial():
+    return {"pendiente": usuarios.configuracion_pendiente()}
+
+
+@app.post("/configuracion-inicial", response_model=SesionSalida, status_code=201, tags=["sesiones"],
+          summary="Primer uso: crear la cuenta del dueño y entrar (solo si no hay ningun usuario)",
+          responses={**_err(409, "Ya hay usuarios: hay que iniciar sesion."), **E422})
+def crear_dueno_inicial(entrada: DuenoInicialEntrada):
+    return usuarios.crear_dueno_inicial(entrada.usuario, entrada.clave)
 
 
 # ---------------------------------------------------------------- sesion

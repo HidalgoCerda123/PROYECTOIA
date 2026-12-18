@@ -2,14 +2,14 @@
 
 Generado por `python verificar_riesgos.py` desde `riesgos.py`. Ordenado por riesgo **residual** (el que queda con la mitigación funcionando). Cada mitigación tiene evidencia ejecutable (ids de pytest); las pruebas `test_limite_*` fijan una limitación declarada en [limitaciones.md](limitaciones.md).
 
-Evidencia ejecutada: `103 passed in 18.64s`
+Evidencia ejecutada: `104 passed in 17.16s`
 
 | Id | Riesgo | Prob. | Impacto | Inicial | Mitigación | Estado | Residual | Por qué queda ese residual |
 |---|---|---|---|---|---|---|---|---|
 | R-03 | Inyeccion de prompt en la pregunta o en un documento del corpus | Media | Alto | ALTO | Filtro de patrones sobre la pregunta (rechazo sin llamar al modelo) y sobre page_content; contexto delimitado y prompt v2 | mitigado parcialmente | **MEDIO** | El filtro es por patrones: una inyeccion parafraseada pasa (A-07) (LIM-02) |
 | R-04 | Alucinacion: respuesta con fuente, cifra o fecha inventada | Media | Alto | ALTO | Umbral de relevancia + rechazo fijo sin contexto; red de fundamentacion: la fuente citada debe estar recuperada y cada cifra/fecha debe aparecer en el contexto | mitigado parcialmente | **MEDIO** | Una afirmacion falsa sin cifras ni fechas pasa la red (H-04) (LIM-03) |
 | R-05 | Informacion legal desactualizada o incorrecta (el corpus no es normativa oficial) | Media | Alto | ALTO | Cada respuesta cita [archivo.md] para que la persona verifique; el corpus solo cambia por commit revisado | aceptado con control | **MEDIO** | Nadie revisa el corpus contra la ley automaticamente (LIM-06) |
-| R-11 | Acceso no autorizado a la flota (sin sesion, token robado o clave adivinada) | Media | Alto | ALTO | Todo salvo /salud exige sesion (Bearer); claves PBKDF2 con sal; tokens aleatorios guardados solo como huella; 5 fallos bloquean el usuario (429); cerrar sesion invalida el token | mitigado | **MEDIO** | Sin HTTPS propio: en una red compartida el token viaja en claro; no exponer a internet sin un proxy con TLS (LIM-07) |
+| R-11 | Acceso no autorizado a la flota (sin sesion, token robado o clave adivinada) | Media | Alto | ALTO | Todo salvo /salud exige sesion (Bearer); claves PBKDF2 con sal; tokens aleatorios guardados solo como huella; 5 fallos bloquean el usuario (429); cerrar sesion invalida el token | mitigado | **MEDIO** | Sin HTTPS propio: en una red compartida el token viaja en claro; no exponer a internet sin un proxy con TLS. En una instalacion nueva sin FLOTAPP_ADMIN_CLAVE, quien abra primero la pagina crea el dueno (una sola vez) (LIM-07) |
 | R-13 | Un recordatorio no llega (el servidor de correo lo rechaza, cae en spam o el proceso se detiene) y un documento vence | Media | Alto | ALTO | Un aviso que falla no se marca como enviado y se reintenta; los umbrales se calculan cada vez (si el proceso estuvo detenido, al volver manda el que corresponde); la interfaz muestra los pendientes y el estado de la flota sin depender del canal | mitigado parcialmente | **MEDIO** | Si el contenedor de recordatorios se detiene, nadie recibe un aviso de que no hay avisos (LIM-11) |
 | R-14 | Datos de la flota o de conductores salen a un tercero (correo, Gemini) o quedan expuestos en el volumen | Media | Medio | MEDIO | El correo solo lleva patente (o nombre del titular), tipo y fecha, va cifrado al servidor (STARTTLS/SSL); de una licencia solo se guarda el nombre (nunca el RUT); originales accesibles solo con sesion; al asistente solo se le envia el resumen de la flota cuando la pregunta es sobre ella, nunca en preguntas generales | aceptado con control | **MEDIO** | Los originales (que si traen RUT y foto) se guardan sin cifrar en el volumen (LIM-10) |
 | R-01 | El modelo lee mal una fecha y se reemplaza una fecha correcta ya registrada (el vehiculo circula con un documento vencido sin alerta) | Media | Muy alto | CRITICO | Nada se registra sin que una persona revise lo leido (borrador 202 -> confirmar); la fecha se compara con el calendario legal y se advierte si no calza; un cambio de fecha queda en pausa (409, LangGraph + SQLite) hasta que el DUENO lo aprueba | mitigado | **BAJO** | Quien revisa puede confirmar sin mirar (complacencia); la tasa de correccion en /metricas/lectura permite detectarlo (LIM-05) |
@@ -44,6 +44,7 @@ Evidencia ejecutada: `103 passed in 18.64s`
 - `tests/test_seguridad.py::test_A08_fuerza_bruta_bloquea_el_usuario` — pasa
 - `tests/test_seguridad.py::test_A09_claves_y_tokens_nunca_quedan_en_claro` — pasa
 - `tests/test_seguridad.py::test_A11_cerrar_sesion_invalida_el_token` — pasa
+- `tests/test_seguridad.py::test_A13_el_primer_uso_no_sirve_para_tomar_una_flota_con_dueno` — pasa
 - `tests/test_api.py::test_caso` — pasa
 
 **R-13**

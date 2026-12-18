@@ -171,6 +171,35 @@ def test_subida_en_masa_sin_modelo_informa_cada_archivo(cliente, monkeypatch):
     assert [x["error"]["codigo"] for x in lote["resultados"]] == ["modelo_no_disponible"] * 2
 
 
+# ---- primer uso: sin FLOTAPP_ADMIN_CLAVE la pagina crea la cuenta del dueno, una sola vez
+def test_primer_uso_crea_el_dueno_una_sola_vez(monkeypatch):
+    monkeypatch.delenv("FLOTAPP_ADMIN_CLAVE")
+    nuevo = TestClient(app, raise_server_exceptions=False)
+    assert nuevo.get("/configuracion-inicial").json() == {"pendiente": True}
+    assert nuevo.post("/sesiones", json={"usuario": "admin", "clave": "cualquier-cosa"}).status_code == 401
+
+    corta = nuevo.post("/configuracion-inicial", json={"usuario": "revisor", "clave": "corta"})
+    assert corta.status_code == 422 and corta.json()["codigo"] == "entrada_invalida"
+
+    r = nuevo.post("/configuracion-inicial", json={"usuario": "revisor", "clave": "una-clave-larga"})
+    assert r.status_code == 201 and (r.json()["usuario"], r.json()["rol"]) == ("revisor", "dueno")
+    dueno = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert nuevo.get("/resumen", headers=dueno).status_code == 200  # entra directo, sin otro login
+    assert [u["usuario"] for u in nuevo.get("/usuarios", headers=dueno).json()] == ["revisor"]
+    assert nuevo.get("/configuracion-inicial").json() == {"pendiente": False}
+
+    otra = nuevo.post("/configuracion-inicial", json={"usuario": "otra", "clave": "una-clave-larga"})
+    assert otra.status_code == 409 and otra.json()["codigo"] == "ya_configurado"
+    historial = nuevo.get("/historial", headers=dueno).json()
+    assert [(h["usuario"], h["accion"]) for h in historial] == [("revisor", "usuario_creado")]
+
+
+def test_con_la_clave_en_el_entorno_no_hay_primer_uso(cliente):
+    assert cliente.get("/configuracion-inicial").json() == {"pendiente": False}
+    r = cliente.post("/configuracion-inicial", json={"usuario": "otra", "clave": "una-clave-larga"})
+    assert r.status_code == 409 and r.json()["codigo"] == "ya_configurado"
+
+
 # ---- falla honesta, limites y errores internos
 def test_solo_el_dueno_decide_un_cambio_de_fecha(cliente, sesiones, entorno):
     id_aprobacion = registrar(cliente, "soap_abcd12_nueva_fecha.pdf").json()["datos"]["aprobacion_id"]

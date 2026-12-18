@@ -168,6 +168,26 @@ def test_A11_cerrar_sesion_invalida_el_token(aislado, monkeypatch):
     assert cliente.get("/resumen").status_code == 401
 
 
+def test_A13_el_primer_uso_no_sirve_para_tomar_una_flota_con_dueno(aislado, monkeypatch, caplog):
+    monkeypatch.delenv("FLOTAPP_ADMIN_CLAVE", raising=False)
+    anonimo = TestClient(app, raise_server_exceptions=False)
+    with caplog.at_level(logging.DEBUG):
+        r = anonimo.post("/configuracion-inicial", json={"usuario": "duena", "clave": "clave-del-primer-uso"})
+    assert r.status_code == 201 and r.json()["rol"] == "dueno"
+    assert "clave-del-primer-uso" not in caplog.text and r.json()["token"] not in caplog.text
+    archivos = "".join(p.read_text("utf-8") for p in aislado.iterdir() if p.suffix in (".json", ".jsonl"))
+    assert "clave-del-primer-uso" not in archivos
+
+    # ya hay dueno: un segundo "primer uso" (otra persona, otro rol, mismo nombre) no crea nada ni entrega sesion
+    for intento in ({"usuario": "intruso", "clave": "clave-del-intruso-1"},
+                    {"usuario": "duena", "clave": "otra-clave-cualquiera"}):
+        r = anonimo.post("/configuracion-inicial", json=intento)
+        assert r.status_code == 409 and r.json()["codigo"] == "ya_configurado" and "token" not in r.json()
+    assert anonimo.get("/configuracion-inicial").json() == {"pendiente": False}
+    assert anonimo.post("/sesiones", json={"usuario": "intruso", "clave": "clave-del-intruso-1"}).status_code == 401
+    assert anonimo.get("/resumen").status_code == 401  # crear la cuenta no abre la flota a quien no inicia sesion
+
+
 def test_A12_la_clave_del_correo_no_sale_en_logs_ni_errores(aislado, monkeypatch, caplog):
     import smtplib
     from servicio import recordatorios

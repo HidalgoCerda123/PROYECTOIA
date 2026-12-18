@@ -6,9 +6,10 @@
 
 Cinco pasos, los mismos del README:
   FRIO-1 Instalación: git clone y los archivos que el README nombra existen en el clon.
-  FRIO-2 Configuración: copy .env.example .env y se pone FLOTAPP_ADMIN_CLAVE (aleatoria en cada corrida).
+  FRIO-2 Configuración: copy .env.example .env, sin editarlo (como un revisor que no configura nada).
   FRIO-3 Cómo arrancar: docker compose up -d --build --wait (proyecto aparte "flotapp-frio", sin llave de Gemini).
-  FRIO-4 Cómo comprobar: /salud, login, subir soap_abcd12.pdf (202), confirmar (201) y verlo en /documentos/ABCD12.
+  FRIO-4 Primer uso y cómo comprobar: crear la cuenta del dueño (clave aleatoria), /salud, subir
+         soap_abcd12.pdf (202), confirmar (201) y verlo en /documentos/ABCD12.
   FRIO-5 La interfaz responde y su proxy llega a la API.
 Al terminar baja el proyecto "flotapp-frio" con su volumen y borra el clon; no toca otros compose ni tus datos.
 Sale con 0 solo si se cumplen los cinco.
@@ -50,8 +51,8 @@ def probar(origen, api_port, ui_port):
     clon = os.path.join(carpeta, "PROYECTOIA")
     clave = secrets.token_urlsafe(18)
     entorno = {**os.environ, "API_PORT": str(api_port), "UI_PORT": str(ui_port), "FLOTAPP_MODO": "simulado",
-               "GEMINI_API_KEY": "", "FLOTAPP_ADMIN_CLAVE": clave, "FLOTAPP_ADMIN_USUARIO": "admin",
-               "SMTP_HOST": "", "AVISOS_CORREO_PARA": ""}  # nunca la llave ni el correo de quien prueba
+               "GEMINI_API_KEY": "", "FLOTAPP_ADMIN_CLAVE": "",
+               "SMTP_HOST": "", "AVISOS_CORREO_PARA": ""}  # nunca la llave, la clave ni el correo de quien prueba
     levantado = False
     try:
         ok, salida = correr(["git", "clone", "--quiet", origen, clon], carpeta)
@@ -62,9 +63,7 @@ def probar(origen, api_port, ui_port):
             return resultados
 
         shutil.copy(os.path.join(clon, ".env.example"), os.path.join(clon, ".env"))
-        with open(os.path.join(clon, ".env"), "a", encoding="utf-8") as f:
-            f.write(f"\nFLOTAPP_ADMIN_CLAVE={clave}\n")
-        resultados.append(("FRIO-2 .env desde .env.example con la clave del dueño", True, "sin llave de Gemini"))
+        resultados.append(("FRIO-2 .env copiado de .env.example sin editar", True, "sin llave ni clave del dueño"))
 
         inicio = time.time()
         levantado = True
@@ -79,8 +78,9 @@ def probar(origen, api_port, ui_port):
             pasos = []
             salud = api.get("/salud")
             pasos.append(salud.status_code == 200 and salud.json() == {"estado": "ok", "modelo_activo": "simulado"})
-            login = api.post("/sesiones", json={"usuario": "admin", "clave": clave})
-            token = login.json().get("token") if login.status_code == 200 else None
+            pendiente = api.get("/configuracion-inicial").json().get("pendiente") is True
+            alta = api.post("/configuracion-inicial", json={"usuario": "revisor", "clave": clave})
+            token = alta.json().get("token") if alta.status_code == 201 and pendiente else None
             cab = {"Authorization": f"Bearer {token}"}
             with open(os.path.join(clon, "tests", "pdfs_demo", "soap_abcd12.pdf"), "rb") as f:
                 subida = api.post("/documentos", files={"archivo": ("soap_abcd12.pdf", f.read(), "application/pdf")},
@@ -91,8 +91,9 @@ def probar(origen, api_port, ui_port):
             docs = api.get("/documentos/ABCD12", headers=cab)
             pasos.append(confirmado.status_code == 201 and docs.status_code == 200
                          and any(d["tipo"] == "SOAP" for d in docs.json()["documentos"]))
-        resultados.append(("FRIO-4 /salud, login, subir (202), confirmar (201) y consultar", all(pasos),
-                           f"salud {salud.status_code}, subida {subida.status_code}, confirmar {confirmado.status_code}"))
+        resultados.append(("FRIO-4 primer uso (dueño), /salud, subir (202), confirmar (201) y consultar", all(pasos),
+                           f"dueño {alta.status_code}, salud {salud.status_code}, subida {subida.status_code}, "
+                           f"confirmar {confirmado.status_code}"))
 
         with httpx2.Client(base_url=ui_url, timeout=60) as ui:
             pagina = ui.get("/")

@@ -32,6 +32,10 @@ class YaExiste(ErrorServicio):
     estado, codigo = 409, "ya_existe"
 
 
+class YaConfigurado(ErrorServicio):
+    estado, codigo = 409, "ya_configurado"
+
+
 class ArchivoMuyGrande(ErrorServicio):
     estado, codigo = 413, "archivo_muy_grande"
 

@@ -41,7 +41,7 @@ copy .env.example .env                    # macOS/Linux: cp .env.example .env
 | Variable | Para qué | Por omisión |
 |---|---|---|
 | `GEMINI_API_KEY` | **Secreto.** Llave de Gemini. Solo va en `.env` (ignorado por git y por `.dockerignore`). | vacía |
-| `FLOTAPP_ADMIN_CLAVE` | **Secreto.** Clave (10+ caracteres) del primer usuario dueño; se crea al arrancar si no hay usuarios. Después puedes borrarla del `.env`. | vacía (sin ella nadie puede entrar) |
+| `FLOTAPP_ADMIN_CLAVE` | **Secreto, opcional.** Clave (10+ caracteres) del primer usuario dueño; se crea al arrancar si no hay usuarios. Después puedes borrarla del `.env`. | vacía: la página pide crear la cuenta del dueño la primera vez |
 | `FLOTAPP_ADMIN_USUARIO` | Nombre de ese primer dueño. | `admin` |
 | `SMTP_CLAVE` | **Secreto.** Clave de la cuenta que envía los avisos. En Gmail: activa la verificación en dos pasos y crea una *contraseña de aplicación*. | vacía |
 | `SMTP_HOST` / `SMTP_PUERTO` / `SMTP_SEGURIDAD` | Servidor de correo (p. ej. `smtp.gmail.com`, 587, `starttls`; o 465 con `ssl`). Sin `SMTP_HOST` los avisos van a la bandeja de la página. | vacío / 587 / `starttls` |
@@ -61,7 +61,7 @@ copy .env.example .env                    # macOS/Linux: cp .env.example .env
 docker compose up -d --build --wait
 ```
 
-Antes, pon `FLOTAPP_ADMIN_CLAVE` en `.env`. Abre la interfaz en `http://localhost:8080`, entra con `admin` y esa clave, y la documentación de la API en `http://localhost:8000/docs` (botón *Authorize* con el token). Arrancan tres contenedores: `api`, `interfaz` y `recordatorios`. Para usar Gemini, pon tu llave en `.env` y `FLOTAPP_MODO=real`. Para bajar todo: `docker compose down` (agrega `-v` para borrar también los datos).
+Abre la interfaz en `http://localhost:8080`. **La primera vez** (sin usuarios) la página muestra *Crea la cuenta del dueño*: eliges usuario y clave (10+ caracteres) y entras; solo se puede hacer una vez, después es un login normal. Si prefieres dejarlo listo antes de arrancar, pon `FLOTAPP_ADMIN_CLAVE` en `.env` y entra con `admin` y esa clave. Abre y la documentación de la API en `http://localhost:8000/docs` (botón *Authorize* con el token). Arrancan tres contenedores: `api`, `interfaz` y `recordatorios`. Para usar Gemini, pon tu llave en `.env` y `FLOTAPP_MODO=real`. Para bajar todo: `docker compose down` (agrega `-v` para borrar también los datos).
 
 **Más usuarios:** desde la pestaña *Administración* de la página (solo el dueño) o por consola: `docker compose exec api python -m servicio.usuarios crear maria --rol encargado`. El **encargado** sube y revisa documentos y mantenciones; el **dueño** además aprueba cambios de fecha, envía avisos, crea usuarios y ve el historial.
 
@@ -85,6 +85,7 @@ Todo salvo `/salud` y `POST /sesiones` exige `Authorization: Bearer <token>` (40
 |---|---|---|
 | `GET /salud` | Estado y modelo activo (sin sesión) | 200 |
 | `POST /sesiones` `{"usuario","clave"}` | Iniciar sesión, devuelve el token | 200 · 401 · 429 tras 5 fallos |
+| `GET /configuracion-inicial` · `POST /configuracion-inicial` `{"usuario","clave"}` | Primer uso: ¿falta el dueño? · crearlo y entrar (sin sesión; solo mientras no hay usuarios) | 200 · 201 · **409 ya configurado** · 422 |
 | `GET /sesiones/actual` · `DELETE /sesiones/actual` | Quién soy · cerrar sesión | 200 · 204 · 401 |
 | `GET /usuarios` · `POST /usuarios` | Listar y crear usuarios (dueño) | 200 · 201 · 403 · 409 · 422 |
 | `GET /historial` | Quién cambió qué y cuándo (dueño) | 200 · 403 |
@@ -138,7 +139,7 @@ python ensayo_demo.py
 | `python buscar_secretos.py` | Ningún archivo versionado contiene una llave |
 | `python verificar_dockerfile.py` | 7 reglas de buenas prácticas en `Dockerfile` (y `interfaz/Dockerfile`) |
 | `python verificar_stack.py` | Compose real en puertos 8100/8180: salud, login, datos que sobreviven a un reinicio, recordatorios, sin secretos en la imagen |
-| `python probar_en_frio.py` | Clona el último commit y sigue este README con Docker en 5 pasos (proyecto `flotapp-frio`, puertos 8110/8190; borra todo al terminar) |
+| `python probar_en_frio.py` | Clona el último commit y sigue este README con Docker en 5 pasos, sin editar `.env` y creando el dueño en el primer uso (proyecto `flotapp-frio`, puertos 8110/8190; borra todo al terminar) |
 | `python medir_guion.py` | El guion de [docs/defensa.md](docs/defensa.md) contra el repositorio: minutos y palabras por bloque, cifras dichas (pruebas, casos, escenarios, riesgos), ids D/LIM/R y los 7 pasos de `ensayo_demo.py` |
 | `python -m pytest -q tests/parciales` | Pruebas parciales de la demo (los 7 pasos en memoria), la rúbrica y el medidor del guion |
 | `python verificar_gate3.py --con-docker` | Todo lo anterior + puntaje por criterio → [docs/gate3.md](docs/gate3.md) |
@@ -160,6 +161,7 @@ Resumen; el detalle con alternativas descartadas está en [docs/decisiones.md](d
 - **D-15** Licencias por titular, sin RUT. **D-16** Usuarios con PBKDF2, tokens en memoria y dos roles. **D-17** Solo vencimientos: sin gastos ni documentos que no vencen en el resumen.
 - **D-18** El asistente responde sobre tu flota con un fragmento `mi_flota.md` generado al momento.
 - **D-19** Subida en masa: el modelo decide a qué vehículo va cada documento, pero cada borrador se sigue confirmando por separado.
+- **D-20** Primer uso: sin usuarios, la página crea la cuenta del dueño una sola vez (no hay registro abierto).
 
 ## 8. Limitaciones
 
@@ -192,7 +194,7 @@ Los PDF y fotos se envían a Google Gemini en modo real, y los avisos (patente o
 | `port is already allocated` al hacer `compose up` | Otro programa usa 8000/8080. Cambia `API_PORT` y `UI_PORT` en `.env`. |
 | `/consultas` o `/documentos` responden 503 `modelo_no_disponible` | `FLOTAPP_MODO=real` sin `GEMINI_API_KEY`, o Gemini no responde. Pon la llave en `.env` o usa `simulado`. |
 | 409 `requiere_aprobacion` al confirmar un borrador | Trae otra fecha para un documento ya registrado. El dueño aprueba o rechaza con `POST /aprobaciones/{id}` (o en *Por revisar*). |
-| No puedo entrar / `sin_usuarios` en el log de la API | No hay usuarios y falta `FLOTAPP_ADMIN_CLAVE` (10+ caracteres) en `.env`. Ponla y reinicia la API. |
+| No puedo entrar / `sin_usuarios` en el log de la API | Si es la primera vez, la página muestra *Crea la cuenta del dueño*. Si ya existe un dueño y olvidaste la clave, crea otro desde la consola: `docker compose exec api python -m servicio.usuarios crear NOMBRE --rol dueno`. |
 | 401 tras reiniciar la API | Las sesiones viven en memoria (LIM-07): vuelve a entrar. |
 | 429 `demasiados_intentos` al entrar | 5 claves malas en 5 minutos. Espera 5 minutos. |
 | No llegan los correos | Revisa la carpeta de spam, `SMTP_*` y `AVISOS_CORREO_PARA` en `.env` y `docker compose logs recordatorios`. *Enviar ahora* responde 503 `canal_no_disponible` si el servidor rechaza el envío (en Gmail suele ser por usar la clave normal en vez de una contraseña de aplicación). |

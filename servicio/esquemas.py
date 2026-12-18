@@ -49,6 +49,15 @@ class UsuarioEntrada(BaseModel):
     rol: Literal["dueno", "encargado"]
 
 
+class ConfiguracionInicial(BaseModel):
+    pendiente: bool = Field(description="true solo si todavia no existe ningun usuario: la pagina ofrece crear el dueno.")
+
+
+class DuenoInicialEntrada(BaseModel):
+    usuario: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[a-z0-9_.-]{3,32}$")]
+    clave: Annotated[str, StringConstraints(min_length=10, max_length=128)]
+
+
 class UsuarioSalida(BaseModel):
     usuario: str
     rol: str

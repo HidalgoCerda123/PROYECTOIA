@@ -238,6 +238,7 @@
   .caja-login .escena { padding:30px 0 28px; }
   .caja-login .placa b { font-size:30px; }
   .caja-login form { display:grid; gap:12px; }
+  .caja-login .nota { margin:-8px 0 18px; font-size:13.5px; line-height:1.45; }
   .caja-login .boton { padding:17px; border-radius:18px; margin-top:6px; }
 
   footer { text-align:center; color:var(--gris); font-size:12px; padding:30px 0 0; }
@@ -277,12 +278,14 @@
 <section id="pantalla-login" hidden>
   <div class="caja-login">
     <h1 class="titulo-grande">FLOTAPP</h1>
-    <p class="sub-grande">Tu flota al día</p>
+    <p class="sub-grande" id="login-sub">Tu flota al día</p>
     <div class="escena"><div class="placa"><small>CHILE</small><b>FLOT·AP</b></div></div>
+    <p class="nota" id="login-nota" hidden>Es la primera vez que se abre FLOTAPP. Esta será la cuenta del dueño: desde
+      <b>Administración</b> podrá crear las de los encargados. Solo se puede hacer una vez.</p>
     <form id="form-login">
       <label class="campo">Usuario<input id="login-usuario" autocomplete="username" required></label>
-      <label class="campo">Clave<input id="login-clave" type="password" autocomplete="current-password" required></label>
-      <button class="boton" type="submit">Entrar</button>
+      <label class="campo"><span id="login-etq-clave">Clave</span><input id="login-clave" type="password" autocomplete="current-password" required></label>
+      <button class="boton" type="submit" id="login-boton">Entrar</button>
     </form>
     <div id="res-login" class="aviso"></div>
   </div>
@@ -604,10 +607,22 @@ function aviso(caja, tipo, titulo, detalle) {
 const limpiar = (caja) => { caja.className = "aviso"; caja.replaceChildren(); };
 
 // ---------------------------------------------------------------- sesion
+// Primer uso: si la API todavía no tiene ningún usuario, el login se convierte en "Crea la cuenta del dueño".
+let primerUso = false;
+async function revisarPrimerUso() {
+  const r = await api("/configuracion-inicial");
+  primerUso = r.estado === 200 && r.datos.pendiente === true;
+  $("login-sub").textContent = primerUso ? "Crea la cuenta del dueño" : "Tu flota al día";
+  $("login-nota").hidden = !primerUso;
+  $("login-etq-clave").textContent = primerUso ? "Clave (mínimo 10 caracteres)" : "Clave";
+  $("login-clave").minLength = primerUso ? 10 : 0;
+  $("login-clave").autocomplete = primerUso ? "new-password" : "current-password";
+  $("login-boton").textContent = primerUso ? "Crear y entrar" : "Entrar";
+}
 function mostrarApp() {
   $("pantalla-login").hidden = !!sesion;
   $("app").hidden = !sesion;
-  if (!sesion) return;
+  if (!sesion) { revisarPrimerUso(); return; }
   $("pastilla-usuario").textContent = `${sesion.usuario} · ${sesion.rol === "dueno" ? "dueño" : "encargado"}`;
   document.querySelectorAll(".solo-dueno").forEach((n) => (n.hidden = !esDueno()));
   cargarTodo();
@@ -620,9 +635,16 @@ function cerrarSesionLocal(motivo) {
 }
 $("form-login").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const r = await api("/sesiones", json("POST", { usuario: $("login-usuario").value, clave: $("login-clave").value }));
+  const ruta = primerUso ? "/configuracion-inicial" : "/sesiones";
+  const usuario = $("login-usuario").value.trim().toLowerCase();  // los nombres de usuario van en minúsculas
+  const r = await api(ruta, json("POST", { usuario, clave: $("login-clave").value }));
   $("login-clave").value = "";
-  if (r.estado !== 200) return aviso($("res-login"), "error", "No se pudo entrar", r.datos.mensaje);
+  if (r.estado === 409) {  // otra persona ya creó el dueño: vuelve al login normal
+    await revisarPrimerUso();
+    return aviso($("res-login"), "info", "FLOTAPP ya tiene un dueño", r.datos.mensaje);
+  }
+  if (r.estado !== 200 && r.estado !== 201)
+    return aviso($("res-login"), "error", primerUso ? "No se pudo crear la cuenta" : "No se pudo entrar", r.datos.mensaje);
   sesion = r.datos;
   sessionStorage.setItem("flotapp_sesion", JSON.stringify(sesion));
   limpiar($("res-login"));

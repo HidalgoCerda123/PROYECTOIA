@@ -71,7 +71,7 @@ En vivo con `docker compose up -d --build --wait`; respaldo en [demo_respaldo.md
 
 Qué funciona: subir un PDF o una foto, revisar lo leído, recibir avisos, exportar al calendario, controlar la
 mantención, preguntar con fuente y aprobar cambios de fecha, con usuarios y roles, por API, web y Docker.
-Qué lo respalda: doscientas siete pruebas automáticas, cuarenta casos HTTP, una matriz de diecisiete escenarios
+Qué lo respalda: doscientas diez pruebas automáticas, cuarenta casos HTTP, una matriz de diecisiete escenarios
 y catorce riesgos con evidencia. Qué no hace todavía: no detecta inyecciones parafraseadas, no tiene HTTPS
 propio, los originales se guardan sin cifrar y el calendario legal es solo de vehículos particulares. Si
 siguiera, lo primero sería resaltar en la revisión los campos donde el modelo dudó, porque la confirmación
@@ -88,4 +88,5 @@ Gracias; quedo atento a sus preguntas.
 - **¿Por qué un 409 y no aplicar el cambio?** Porque reemplazar una fecha correcta por una mala lectura es el riesgo más grave (R-01, D-04).
 - **¿Por qué correo y no Telegram o WhatsApp?** Todo el mundo tiene correo y deja registro; Telegram obligaba a crear un bot. Llega un solo correo por envío, no uno por aviso; si el correo no está configurado queda la bandeja (D-12).
 - **¿Por qué no guardan el RUT de la licencia?** No hace falta para avisar y es un dato personal (D-15, R-14).
+- **¿Cómo entra alguien que descarga la app?** La primera vez la página pide crear la cuenta del dueño; solo funciona mientras no hay usuarios, después responde 409. No hay registro abierto (D-20, R-11).
 - **¿Y si reinician el servidor?** Se cierran las sesiones (están en memoria) y hay que volver a entrar; los datos y las pausas siguen (LIM-07).

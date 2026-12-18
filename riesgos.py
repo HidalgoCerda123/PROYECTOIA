@@ -168,11 +168,13 @@ RIESGOS = [
         "evidencia": [SEG + "test_A08_fuerza_bruta_bloquea_el_usuario",
                       SEG + "test_A09_claves_y_tokens_nunca_quedan_en_claro",
                       SEG + "test_A11_cerrar_sesion_invalida_el_token",
+                      SEG + "test_A13_el_primer_uso_no_sirve_para_tomar_una_flota_con_dueno",
                       API + "test_caso"],
         "estado": "mitigado",
         "residual": "MEDIO", "limitacion": "LIM-07",
         "motivo_residual": "Sin HTTPS propio: en una red compartida el token viaja en claro; no exponer a internet "
-                           "sin un proxy con TLS",
+                           "sin un proxy con TLS. En una instalacion nueva sin FLOTAPP_ADMIN_CLAVE, quien abra "
+                           "primero la pagina crea el dueno (una sola vez)",
     },
     {
         "id": "R-12",
